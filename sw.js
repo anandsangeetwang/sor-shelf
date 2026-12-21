@@ -3,7 +3,7 @@
    - b/<路徑>：到 d/<路徑>.enc 拿加密檔，用這台裝置的鑰匙解密後回應（支援音檔的 Range）
    - 離線下載的加密檔放在 sor-off；書目與書本資料（json、封面）放在 sor-meta，先上網拿新的，失敗才用快取 */
 importScripts("sec.js");
-const VER = "1.0.3";
+const VER = "1.0.4";
 const SHELL_C = "sor-shell-" + VER, OFF_C = "sor-off", META_C = "sor-meta";
 const SHELL = ["./", "index.html", "sec.js", "app-cloud.js", "admin.js", "engine.js", "gen.html", "cmu.txt", "config.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "zip.min.js"];
 const BASE = new URL("./", self.location).pathname;

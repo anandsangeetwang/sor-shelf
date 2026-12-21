@@ -325,18 +325,42 @@ function renderLibrary() {
 }
 
 /* ---------- 閱讀器 ---------- */
-const packBuf = new Map();
-async function playBytes(btn, bk, e) {
-  const [k, off, len] = e, src = `b/${bk.id}/${bk.aud.files[k]}`;
+const packBuf = new Map(), clipBuf = new Map();
+let AC = null, curSrc = null;
+const ac = () => { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {} } return AC; };
+function packOf(bk, k) {
+  const src = `b/${bk.id}/${bk.aud.files[k]}`;
+  if (!packBuf.has(src)) {
+    const p = fetch(src).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }); p.catch(() => packBuf.delete(src));
+    packBuf.set(src, p); if (packBuf.size > 12) packBuf.delete(packBuf.keys().next().value);
+  }
+  return packBuf.get(src);
+}
+/* 一個字的聲音：從小包切出來、先解碼好，點下去就能馬上播 */
+function clipOf(bk, i) {
+  const key = bk.id + "/" + i;
+  if (!clipBuf.has(key)) {
+    const [k, off, len] = bk.aud.idx[i];
+    const p = packOf(bk, k).then(buf => new Promise((res, rej) => ac().decodeAudioData(buf.slice(off, off + len), res, rej)));
+    p.catch(() => clipBuf.delete(key));
+    clipBuf.set(key, p); if (clipBuf.size > 500) clipBuf.delete(clipBuf.keys().next().value);
+  }
+  return clipBuf.get(key);
+}
+function prefetchAud(bk, pages) {
+  if (!bk || !bk.aud || bk.aud.mode !== "bytes") return;
+  for (const p of pages) for (const a of (bk.aud.pos[p] || [])) clipOf(bk, a[4]).catch(() => {});
+}
+async function playBytes(btn, bk) {
+  const i = +btn.dataset.ai, ctx = ac();
+  if (ctx.state !== "running") ctx.resume();
+  try { if (curSrc) curSrc.stop(); } catch (e) {}
   clearTimeout(stopT); player.pause(); if (curBtn) curBtn.classList.remove("on"); curBtn = btn; btn.classList.add("on");
   try {
-    if (!packBuf.has(src)) { packBuf.set(src, fetch(src).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })); if (packBuf.size > 6) packBuf.delete(packBuf.keys().next().value); }
-    const buf = await packBuf.get(src);
-    if (player.src.startsWith("blob:")) URL.revokeObjectURL(player.src);
-    player.src = URL.createObjectURL(new Blob([buf.slice(off, off + len)], { type: "audio/mpeg" }));
-    player.onended = () => btn.classList.remove("on");
-    await player.play();
-  } catch (er) { packBuf.delete(src); btn.classList.remove("on"); }
+    const buf = await clipOf(bk, i); if (curBtn !== btn) return;
+    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
+    src.onended = () => { if (curSrc === src) btn.classList.remove("on"); }; curSrc = src; src.start();
+  } catch (er) { btn.classList.remove("on"); }
 }
 let cur = null, mode = "spread", custom = [], slots = [], si = 0, hl = "", addMode = false, noteVis = "pins";
 try { const pref = JSON.parse(localStorage.getItem("sor-reader") || "{}"); mode = pref.mode || mode; noteVis = pref.noteVis || noteVis; } catch (e) {}
@@ -365,7 +389,7 @@ function audHTML(b, p) {
 }
 function playAud(btn) {
   const bk = bookById(btn.dataset.ab), i = +btn.dataset.ai, e = bk && bk.aud && bk.aud.idx[i]; if (!e) return;
-  if (bk.aud.mode === "bytes") { playBytes(btn, bk, e); return; }
+  if (bk.aud.mode === "bytes") { playBytes(btn, bk); return; }
   const [k, st, du] = e, src = new URL(`b/${bk.id}/${bk.aud.files[k]}`, location.href).href;
   clearTimeout(stopT); player.pause(); if (curBtn) curBtn.classList.remove("on"); curBtn = btn; btn.classList.add("on");
   const go = () => { player.currentTime = st; player.play().then(() => { stopT = setTimeout(() => { player.pause(); btn.classList.remove("on"); }, Math.max(0, (st + du - player.currentTime) * 1000 + 120)); }).catch(() => btn.classList.remove("on")); };
@@ -432,6 +456,7 @@ function drawSlot() {
   { const th = $("thumbs"), o = th.querySelector(".on"); if (o) th.scrollLeft = o.offsetLeft - th.clientWidth / 2; }
   const r = S.read[b.id] || (S.read[b.id] = []);
   real.forEach(p => { if (!r.includes(p)) r.push(p); log("read", { book: b.id, page: p }); });
+  prefetchAud(b, real); const nx = slots[si + 1]; if (nx) setTimeout(() => prefetchAud(b, nx.filter(p => p != null)), 1500);
   if (hl) markHits(hl);
 }
 function markHits(q) {
@@ -737,7 +762,7 @@ function renderTools() {
 }
 
 /* ---------- 設定：帳號、同步、離線空間、個人資料匯出匯入、版本 ---------- */
-const APP_VER = "1.0.3";
+const APP_VER = "1.0.4";
 const SYNC_TXT = { ok: "已同步", perm: "需要登入 Google 才能同步", offline: "離線中，連上網路後會同步", error: "同步失敗，稍後會再試", off: "同步已關閉", "": "" };
 function drawAcct(st) {
   const s = st ?? Sync.state;

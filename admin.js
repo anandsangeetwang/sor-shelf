@@ -3,9 +3,9 @@
 (() => {
 const $ = id => document.getElementById(id);
 const esc = escH;
-const CH = 8, PAGE_W = 800, JPG_Q = 0.72, PACK_MAX = 8 * 1048576;
+const CH = 8, PAGE_W = 800, JPG_Q = 0.72;
 const te = new TextEncoder(), td = new TextDecoder();
-const APP_VER_ADMIN = "1.0.3";
+const APP_VER_ADMIN = "1.0.4";
 const fmt = t => { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
 
 /* ---------- 管理員資料（只存在這台裝置） ---------- */
@@ -115,20 +115,23 @@ async function readBookFile(file, opts, log) {
     if (cfgName) {
       try {
         const src = td.decode(await bytes(cfgName)); const j = JSON.parse(src.slice(src.indexOf("{"), src.lastIndexOf("}") + 1));
-        const PW = j.pageConfig.pageWidth, PH = j.pageConfig.pageHeight, fileIdx = new Map(), pos = {}, idx = [];
-        let packs = [], cur = [], curLen = 0;
-        const flush = () => { if (!cur.length) return; const u = new Uint8Array(curLen); let o = 0; for (const c of cur) { u.set(c, o); o += c.length; } packs.push(u); cur = []; curLen = 0; };
+        const PW = j.pageConfig.pageWidth, PH = j.pageConfig.pageHeight, fileIdx = new Map(), firstPage = [], pos = {};
         for (let i = 0; i < j.pages.length; i++) for (const it of (j.pages[i].items || [])) {
           if (it.type !== "pluginMusic" || !it.musicList || !it.musicList[0]) continue;
-          const fn = it.musicList[0].fileName, path = "files/editor/files/extfile/" + fn; if (!fn || !by.has(path)) continue;
-          if (!fileIdx.has(fn)) {
-            const b = await bytes(path); if (curLen + b.length > PACK_MAX) flush();
-            idx.push([packs.length, curLen, b.length]); cur.push(b); curLen += b.length; fileIdx.set(fn, idx.length - 1);
-          }
+          const fn = it.musicList[0].fileName; if (!fn || !by.has("files/editor/files/extfile/" + fn)) continue;
+          if (!fileIdx.has(fn)) { fileIdx.set(fn, firstPage.length); firstPage.push([fn, i + 1]); }
           const st = it.style || {}, px = v => parseFloat(v) || 0;
           (pos[i + 1] = pos[i + 1] || []).push([+(px(st.left) / PW * 100).toFixed(2), +(px(st.top) / PH * 100).toFixed(2), +(px(st.width) / PW * 100).toFixed(2), +(px(st.height) / PH * 100).toFixed(2), fileIdx.get(fn)]);
         }
-        flush();
+        // 每 8 頁的音檔合成一小包（翻到那頁時先載入，點了馬上播）
+        const groups = new Map(); firstPage.forEach(([fn, pg], i) => { const g = Math.floor((pg - 1) / CH); (groups.get(g) || groups.set(g, []).get(g)).push(i); });
+        const idx = new Array(firstPage.length), packs = [];
+        for (const [, L] of [...groups].sort((x, y) => x[0] - y[0])) {
+          const parts = []; let len = 0;
+          for (const i of L) { const b = await bytes("files/editor/files/extfile/" + firstPage[i][0]); idx[i] = [packs.length, len, b.length]; parts.push(b); len += b.length; }
+          const u = new Uint8Array(len); let o = 0; for (const p of parts) { u.set(p, o); o += p.length; } packs.push(u);
+          log(`整理音檔 ${packs.length}/${groups.size} 包`);
+        }
         if (idx.length) { meta.aud = { mode: "bytes", files: packs.map((_, k) => `a/${k}.mp3`), idx, pos }; out.audio = packs; log(`找到 ${idx.length} 個音檔`); }
       } catch (e) { log("讀不到音檔設定，這本先不含音檔"); }
     }
