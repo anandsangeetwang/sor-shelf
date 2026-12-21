@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoR 臺灣雙語注音產生器</title>
+<meta name="claude:search" content="把任何英文單字或句子自動轉成 SoR 臺灣雙語注音的工具。輸入英文後，頁面依 CMU 發音字典與整理出的 KK→雙語注音規則，畫出藍底子音、粉紅底母音等彩色注音方塊與語調 1、4、輕聲。另有 66 個符號表、KK／自然發音／雙語注音對照表與規則說明，類似注音拼讀字典。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Lexend:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fffaf0,#1b1712);--ink:light-dark(#2a2520,#f3ece0);--mut:light-dark(#6e655a,#b7ab9a);
+--band:light-dark(#f6d46a,#3a3018);--card:light-dark(#ffffff,#26211a);--line:light-dark(#eadfca,#3d352a);
+--blue:#78aee6;--pink:#ee9a8b;--purple:#5d3f91;--bl:#9cc3ec;--pl:#f0aa9d;--acc:light-dark(#c2410c,#fb923c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+header{background:var(--band);padding:26px 0 18px}
+header h1{font-size:clamp(28px,4.4vw,46px);font-weight:700;letter-spacing:.02em}
+header p{margin:6px 0 0;color:light-dark(#4a3d1c,#d9c99a);max-width:60ch}
+nav{display:flex;gap:6px;margin-top:18px;flex-wrap:wrap}
+nav a{padding:9px 16px;border-radius:999px;text-decoration:none;color:inherit;font-weight:500;background:light-dark(#fff6d6,#2a2414);min-height:44px;display:inline-flex;align-items:center}
+nav a.on{background:var(--ink);color:var(--bg)}
+section{display:none;padding:22px 0 60px}section.on{display:block}
+textarea{width:100%;font:18px/1.5 "Lexend","Noto Sans TC",sans-serif;padding:14px 16px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);resize:vertical;min-height:96px}
+textarea:focus,input:focus,button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:12px 0 18px}
+.bar label{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+.bar input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+button{font:inherit;font-weight:500;border:0;border-radius:10px;padding:10px 16px;min-height:44px;background:var(--ink);color:var(--bg);cursor:pointer}
+[data-k]{cursor:pointer}
+[data-k].hit{outline:3px solid #c2185b;outline-offset:1px;border-radius:6px}
+.wh button.orig{background:#c2185b;color:#fff}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+#status{color:var(--mut);font-size:14px}
+#out{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+.w{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px 8px;max-width:100%}
+.w.pun{background:none;border:0;padding:0;font-size:28px;align-self:center}
+.wh{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+.wh b{font:700 20px "Lexend",sans-serif}
+.wh .kk{color:var(--mut);font-size:14px;font-family:"Lexend","Noto Sans TC",sans-serif}
+.wh button{padding:2px 8px;min-height:32px;min-width:32px;font-size:14px;background:transparent;color:var(--mut);border:1px solid var(--line)}
+.sy{display:flex;align-items:flex-end;flex-wrap:wrap;gap:2px;margin-top:6px}
+.syl{display:flex;flex-direction:column;align-items:center}
+.tone{font:700 13px "Lexend",sans-serif;color:var(--acc);height:18px}
+.tone.l{color:var(--mut)}
+.gs{display:flex;align-items:flex-end;gap:2px}
+.br{flex-basis:100%;height:0}
+.dot.lk{color:var(--acc);font-weight:700}
+.dot{font-size:22px;color:var(--mut);padding:0 2px;align-self:center;margin-top:18px}
+/* glyph */
+.g{position:relative;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:8px;font-size:27px;line-height:1;font-weight:500;border:2px solid var(--bl);background:#fff;color:#333;flex:none}
+.g.c-v{border-color:var(--pl)}
+.g.c-B{background:var(--blue);border-color:var(--blue);color:#fff}
+.g.c-P{background:var(--pink);border-color:var(--pink);color:#fff}
+.g.c-U{background:var(--purple);border-color:var(--purple);color:#fff}
+.g.lat>b{font-family:"Lexend",sans-serif;font-weight:700;font-size:24px}
+.g i{position:absolute;font-style:normal;font-weight:700;line-height:1}
+.g .sup{top:2px;right:3px;font-size:12px}
+.g .tr{top:2px;right:3px;font-size:13px;letter-spacing:-2px}
+.g .tl{top:3px;left:4px;font-size:13px}
+.g .hrt{top:1px;left:50%;transform:translateX(-50%);font-size:13px}
+.g.m-heart>b{transform:translateY(5px)}
+.g .tg{top:3px;right:3px;width:11px;height:11px;border:1.6px solid currentColor;border-radius:50%}
+.g .tg::after{content:"";position:absolute;left:1px;right:1px;top:3.2px;border-top:1.6px solid currentColor}
+.g.m-flap>b{font-size:17px;transform:translateY(7px) scaleX(1.25)}
+.g.m-sticky>b{text-decoration:underline 2px;text-underline-offset:4px}
+.g .smile{width:22px;height:11px;border:3px solid currentColor;border-top:0;border-radius:0 0 22px 22px;position:static}
+.stk{display:inline-flex;flex-direction:column;gap:2px}
+.stk .g{width:34px;height:30px;font-size:21px}
+.stk .g .smile{width:17px;height:8px}
+.mono .g{background:transparent!important;border-color:transparent!important;color:var(--ink)!important}
+.mono .stk .g{height:24px}
+.unk{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.unk input{font:16px "Lexend",sans-serif;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:170px;min-height:44px}
+.note{font-size:13px;color:var(--mut)}
+/* chart */
+.grp{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin:10px 0 26px}
+.cell{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+.cell small{display:block;color:var(--mut);font-size:13px;line-height:1.3}
+.cell .num{font:700 13px "Lexend",sans-serif;color:var(--acc)}
+h2{font-size:clamp(24px,3vw,32px);margin:8px 0 6px}
+h3{font-size:19px;margin:18px 0 4px}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:14px;color:var(--mut);font-weight:500}
+td .gs{gap:4px;flex-wrap:wrap}
+.lg{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0 20px}
+.lg div{display:flex;gap:8px;align-items:center}
+.prose{max-width:72ch}
+.prose li{margin:6px 0}
+.q{background:light-dark(#fff3e6,#2e2216);border-left:4px solid var(--acc);padding:10px 14px;border-radius:8px;margin:10px 0}
+.lead{font-size:17px;color:var(--mut);margin:4px 0 14px}
+.steps{list-style:none;padding:0;margin:0 0 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.steps li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.steps b{font-size:17px}.steps span{color:var(--mut);font-size:15px}
+.jump{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:2}
+.jump a{padding:6px 12px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:inherit;font-size:14px;min-height:36px;display:inline-flex;align-items:center;background:var(--card)}
+.rh{font-size:22px;margin:26px 0 4px;scroll-margin-top:60px}
+.rsub{color:var(--mut);margin:0 0 10px;font-size:15px}
+.rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.rule h4{margin:0;font-size:17px;line-height:1.3}
+.rule p{margin:0;color:var(--mut);font-size:15px}
+.ex{display:flex;flex-wrap:wrap;gap:10px 16px}
+.ex>div{display:flex;flex-direction:column;gap:3px}
+.ex .ew{font:500 14px "Lexend",sans-serif}
+.ex .g{width:34px;height:34px;font-size:22px}
+.ex .stk .g{width:28px;height:24px;font-size:17px}
+.ex .gs{gap:2px;align-items:flex-end}
+.ex .dot{font-size:16px;margin-top:0}
+.src{align-self:flex-start;font-size:12px;padding:2px 8px;border-radius:999px;background:light-dark(#fff3d6,#3a3018);color:light-dark(#7a5b0c,#f6d46a)}
+.opt{font-size:12px;padding:2px 8px;border-radius:999px;background:light-dark(#fde7e1,#3a2018);color:var(--acc);margin-left:6px;vertical-align:middle}
+.dec{padding-left:0;list-style:none;max-width:80ch}
+.dec li{background:var(--card);border:1px solid var(--line);border-left:4px solid #2e7d32;border-radius:10px;padding:10px 14px;margin:8px 0}
+.dec.open li{border-left-color:var(--acc)}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+header.emb{padding:8px 0 10px}header.emb h1,header.emb>div>p{display:none}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header id="hd"><div class="wrap">
+<h1>SoR 臺灣雙語注音產生器</h1>
+<p>輸入任何英文單字或句子，依書中的「KK ↔ 自然發音 ↔ 臺灣雙語注音」規則自動產生注音方塊與語調。</p>
+<nav><a href="#convert" data-t="convert" class="on">轉換</a><a href="#chart" data-t="chart">66 符號表</a><a href="#table" data-t="table">對照表</a><a href="#rules" data-t="rules">規則與待確認</a></nav>
+</div></header>
+
+<main class="wrap">
+<section id="s-convert" class="on">
+<textarea id="src" aria-label="英文單字或句子" spellcheck="false">Like a diamond in the sky.
+How I wonder what you are!
+Come again some other day.
+cube king bank ball gold bulk</textarea>
+<div class="bar">
+<button id="go">產生注音</button>
+<label><input type="checkbox" id="mono">字典單色樣式</label>
+<label title="依《一聽到地》：輕音節 p t k 不送氣（copy → ㄅ）、t 彈舌（twenty）、鼻化音（button → ㄋ）、ʃ → ㄑ（mention）、少唸一個音節（different、basically）"><input type="checkbox" id="native">道地唸法（一聽到地）</label>
+<label title="依《童謠開星門》：字尾子音和下一個字的母音連在一起（like a → ㄌㄞ·ㄎㄜ、what you → ㄑ）、虛詞弱讀（a the to as）、句子語調（虛詞 •、句尾 4）"><input type="checkbox" id="sent" checked>句子連音（童謠開星門）</label>
+<label><input type="checkbox" id="showkk" checked>顯示 KK</label>
+<label><input type="checkbox" id="uwmark">u 標丹田音 ㄨ帀</label>
+<button class="ghost" id="copy">複製文字版</button>
+<button id="saveall" style="background:#c2185b">＋整段存到筆記</button>
+<span id="status">載入發音字典中…</span>
+</div>
+<div id="out"></div>
+<p class="note">點任何一個注音符號可以聽它的發音。查不到的字可直接輸入 KK 音標（例如 [ˋæpl!]、[bɛd]），會記在這台裝置的瀏覽器裡。單字若收錄在《雙母語字典 PA-PHONICS》（約 1,900 字），會依書中的發音分類產生；收錄在 PA-PHONICS 或《雙母語字典 8000 字》（約 7,800 字）的字，「▶ 原音」播放書中原始錄音；其他字用 CMU 美式發音字典推算，▶ 用瀏覽器語音。</p>
+</section>
+
+<section id="s-chart">
+<h2>臺灣雙語注音符號表（66 + ʒ）</h2>
+<p class="prose">點任何一個符號就會播放它的發音（取自《雙母語字典 PA-PHONICS》的原始錄音；只有華語才用的符號用華語語音）。依《調音手冊》第五課符號表重建。白色＝美語、華語都有（37 個）；藍、紅底＝美語有、華語沒有（29 個）。編號與書中相同。</p>
+<div class="lg" id="legend"></div>
+<div id="chartbox"></div>
+</section>
+
+<section id="s-table">
+<h2>KK 音標 ↔ 自然發音 ↔ 臺灣雙語注音</h2>
+<p class="prose">整理自《調音手冊》附錄「美語三大音標對照表」（頁 222–227），並用《雙母語字典》的實際條目核對。母音前＝頭子音，母音後＝尾子音。</p>
+<div class="scroll"><table class="stack" id="tbl"><thead><tr><th>例字</th><th>KK</th><th>自然發音</th><th>母音前</th><th>母音後</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section id="s-rules">
+<h2>規則說明</h2>
+<p class="prose lead">App 怎麼把英文變成臺灣雙語注音：每條規則都附上例字（直接用這個 App 產生，點符號可以聽），以及規則出自哪一本書。</p>
+<ol class="steps">
+<li><b>1 查發音</b><span>先查你自訂的 KK，再查 CMU 美式發音字典（約 12.6 萬字）。</span></li>
+<li><b>2 切音節</b><span>以母音為中心，子音盡量歸給後面的音節（ab·nor·mal）。</span></li>
+<li><b>3 換成注音</b><span>頭子音、母音、尾子音各有寫法，再標上語調 1 4 •。</span></li>
+</ol>
+<div class="jump" id="rjump"></div>
+<div id="rbox"><p class="note">字典載入後會顯示例字…</p></div>
+<h3 class="rh" id="r-dec">已經決定的寫法</h3>
+<ul class="dec">
+<li><b>照書上的寫法</b>：ɪŋ 寫 ㄧㄥ（king、sing）；尾音 l 照書（all、ball、bulk 不寫 ㄛ；doll、dull、bell 寫 ㄛ）。</li>
+<li><b>u 寫 ㄨ</b>：照 PA-PHONICS；《童謠開星門》把 two、shoe 寫成 ㄧ/ㄨ 疊字，不跟。</li>
+<li><b>每個符號點了會唸</b>：書中沒有單獨符號的錄音，所以從書中單字原音切出來（例如 ㄝ 取自 egg）。</li>
+</ul>
+<h3 class="rh" id="r-open">尚待確認</h3>
+<ul class="dec open">
+<li><b>白色 ㄉ ㄊ、藍色 ㄗ⊖ ㄘ⊖</b>：在符號表裡，但看過的書頁都沒用到，暫不產生。</li>
+<li><b>diamond 的 -mənd</b>：《童謠開星門》寫 ㄇㄣ，App 寫 ㄇㄜㄋ~。</li>
+<li><b>輕讀母音</b>：書中說輕讀的 ㄝ ≅ ㄜ一 ≅ ㄜ 依音檔而異；App 輕讀 ɪ/i 寫 ㄧ、ə 寫 ㄜ。</li>
+<li><b>分音節</b>：字典照拼字分（a·bo·lish），App 照發音分，少數字的音節界線不同，但注音本身相同。</li>
+</ul>
+</section>
+</main>
+
+<script>if (self !== top) document.getElementById("hd").classList.add("emb");</script>
+<script src="engine.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const G = SoR.G;
+let ready = false;
+let over = {};
+try { over = JSON.parse(localStorage.getItem("sor-overrides") || "{}"); } catch (e) {}
+
+function glyph(t, inner) {
+  if (Array.isArray(t)) return `<span class="stk" data-k="${t.join("_")}" role="button" tabindex="0" aria-label="播放這個音">${t.map(x => glyph(x, true)).join("")}</span>`;
+  const g = G[t]; if (!g) return `<span class="g">?</span>`;
+  let mk = "";
+  if (g.s) mk += `<i class="sup">${g.s}</i>`;
+  if (g.m === "fake") mk += `<i class="tr">//</i>`;
+  if (g.m === "nasal") mk += `<i class="tr">~</i>`;
+  if (g.m === "pucker") mk += `<i class="tl">*</i><i class="tr">*</i>`;
+  if (g.m === "tongue") mk += `<i class="tg"></i>`;
+  if (g.m === "heart") mk += `<i class="hrt">♡</i>`;
+  const base = g.m === "smile" ? `<i class="smile"></i>` : `<b>${g.b}</b>`;
+  return `<span class="g c-${g.c} ${g.m ? "m-" + g.m : ""} ${g.lat ? "lat" : ""}" title="${esc(g.ipa || "")}"${inner ? "" : ` data-k="${t}" role="button" tabindex="0" aria-label="播放 ${esc(g.ipa || g.b)}"`}>${base}${mk}</span>`;
+}
+function plain(t) {
+  if (Array.isArray(t)) return "(" + t.map(plain).join("/") + ")";
+  const g = G[t]; if (!g) return "?";
+  let s = g.m === "smile" ? "◡" : g.b;
+  if (g.m === "heart") s += "♡";
+  if (g.s) s += "^" + g.s;
+  if (g.m === "fake") s += "″"; if (g.m === "nasal") s += "~"; if (g.m === "pucker") s += "*"; if (g.m === "tongue") s += "⊖";
+  if (g.m === "flap") s = "ㄌ(彈)";
+  return s;
+}
+
+let BOOK = {};
+/* 符號發音：從《雙母語字典 PA-PHONICS》原音切出；華語共用符號沒有英語錄音時用華語語音唸 */
+const SYM = new Set("aa ae ai aw b bC c0 ch chh_u d dC dh e eh er ey f fC g gC h i i_u ih iy j_yu jh k kC l m mC n nC ng o o_i ow p pC q_yu r_u s sh t tC th u uh v x_yu z z0 zh_u zz".split(" "));
+const SYM_ALIAS = { uw: "u" };
+function playSym(k) {
+  k = SYM_ALIAS[k] || k;
+  if (SYM.has(k)) {
+    if (curAudio) curAudio.pause();
+    curAudio = new Audio("b/x/sym/" + k + ".mp3"); curAudio.play().catch(() => {});
+    return;
+  }
+  const g = G[k.split("_")[0]];
+  if (!g) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(k.split("_").map(x => (G[x] || {}).b || "").join("")); u.lang = "zh-TW"; speechSynthesis.speak(u); } catch (err) {}
+}
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-k]"); if (!el) return;
+  el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 300);
+  playSym(el.dataset.k);
+});
+document.addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.dataset && e.target.dataset.k) { e.preventDefault(); playSym(e.target.dataset.k); }
+});
+const packs = {};
+let D8 = {}, EX = {};
+function getPack(k) { return packs[k] || (packs[k] = fetch(k).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })); }
+let curAudio;
+async function playBook(a) {
+  const [src, k, off, len] = a.split(",");
+  const buf = await getPack(src === "8" ? "b/x/audio8/p" + k + ".mp3" : src === "9" ? "b/x/audio9/p" + k + ".mp3" : "b/x/audio/pack" + k + ".mp3");
+  const url = URL.createObjectURL(new Blob([buf.slice(+off, +off + +len)], { type: "audio/mpeg" }));
+  if (curAudio) curAudio.pause();
+  curAudio = new Audio(url); curAudio.onended = () => URL.revokeObjectURL(url); await curAudio.play();
+}
+function phonesFor(word) {
+  const k = word.toLowerCase();
+  if (over[k]) { const p = SoR.parseKK(over[k]); if (p) return { ph: p, src: "自訂" }; }
+  const p = SoR.lookup(word);
+  return p ? { ph: p, src: "CMU" } : null;
+}
+
+let lastPlain = "";
+function render() {
+  const text = $("src").value;
+  const opt0 = { native: $("native").checked, uwMark: $("uwmark").checked };
+  const parts = text.match(/[A-Za-z][A-Za-z'’]*|[^\sA-Za-z]+|\n/g) || [];
+  const plainOut = []; GEN = [];
+  const sentOn = $("sent").checked, pre = {};
+  if (ready && sentOn) {
+    const items = [], idx = [];
+    parts.forEach((w, wi) => {
+      if (!/^[A-Za-z]/.test(w)) { if (items.length && /[.!?;:\n]/.test(w)) items[items.length - 1].end = true; return; }
+      const hit = phonesFor(w);
+      if (!hit) { if (items.length) items[items.length - 1].brk = true; return; }
+      const key = w.toLowerCase().replace(/’/g, "'");
+      const bk = hit.src === "CMU" ? BOOK[key] : null;
+      items.push({ w, ph: hit.ph, own: hit.src === "自訂", opt: Object.assign({}, opt0, bk && bk.c ? { book: bk.c } : {}) }); idx.push(wi);
+    });
+    if (items.length) items[items.length - 1].end = true;
+    SoR.convertSentence(items).forEach((r, k) => { pre[idx[k]] = r; });
+  }
+  $("out").className = $("mono").checked ? "mono" : "";
+  $("out").innerHTML = parts.map((w, wi) => {
+    if (w === "\n") return '<div class="br"></div>';
+    if (!/^[A-Za-z]/.test(w)) return `<div class="w pun">${esc(w)}</div>`;
+    const hit = ready ? phonesFor(w) : null;
+    if (!hit) {
+      return `<div class="w"><div class="wh"><b>${esc(w)}</b></div>
+        <div class="note">${ready ? "字典查無此字，請輸入 KK：" : "字典載入中…"}</div>
+        ${ready ? `<form class="unk" data-w="${esc(w.toLowerCase())}"><input aria-label="${esc(w)} 的 KK 音標" placeholder="例：[ˋæpl!]"><button>套用</button></form>` : ""}</div>`;
+    }
+    const bk = hit.src === "CMU" ? BOOK[w.toLowerCase().replace(/’/g, "'")] : null;
+    const opt = Object.assign({}, opt0, bk && bk.c ? { book: bk.c } : {});
+    const d8 = hit.src === "CMU" ? D8[w.toLowerCase().replace(/’/g, "'")] : null;
+    const ex = hit.src === "CMU" ? EX[w.toLowerCase().replace(/’/g, "'")] : null;
+    const aud = bk && bk.a ? "P," + bk.a.join(",") : d8 ? "8," + d8.slice(0, 3).join(",") : ex ? "9," + ex.slice(0, 3).join(",") : "";
+    const r = pre[wi] || SoR.convertPhones(hit.ph, opt);
+    GEN.push({ w, kk: r.kk, s: r.out.map(x => ({ t: x.tone, k: x.toks })) });
+    plainOut.push(w + " " + r.out.map(s => s.toks.map(plain).join("")).join("·") + " [" + r.out.map(s => s.tone).join("") + "]");
+    const syl = (r.link ? '<span class="dot lk" title="連音：前一個字的尾子音唸到這裡">‿</span>' : "") + r.out.map((s, i) => `${i ? '<span class="dot">·</span>' : ""}<div class="syl"><span class="tone ${s.tone === "•" ? "l" : ""}">${s.tone}</span><div class="gs">${s.toks.map(glyph).join("")}</div></div>`).join("");
+    return `<div class="w"><div class="wh"><b>${esc(w)}</b><span class="kk">${$("showkk").checked ? "[" + esc(r.kk) + "]" : ""}</span>
+      <span>${aud ? `<button class="orig" data-a="${aud}" data-say="${esc(w)}" title="書中原始音檔" aria-label="播放 ${esc(w)} 書中原音">▶ 原音</button>` : `<button data-say="${esc(w)}" title="瀏覽器語音" aria-label="唸出 ${esc(w)}">▶</button>`} <button data-edit="${esc(w.toLowerCase())}" data-kk="${esc(r.kk)}" aria-label="修改 ${esc(w)} 的 KK">✎</button> <button data-sv="${GEN.length - 1}" title="存到筆記" aria-label="把 ${esc(w)} 存到筆記">＋筆記</button></span></div>
+      <div class="sy">${syl}</div>${r.weak && sentOn ? '<div class="note">虛詞・句中弱讀</div>' : ""}${hit.src === "自訂" ? '<div class="note">自訂 KK</div>' : (bk || d8 || ex) ? `<div class="note">${[bk ? `《PA-PHONICS》p.${bk.p}` : "", d8 ? `《雙母語字典 8000 字》` : "", ex ? `《${ex[3]}》p.${ex[4]}` : ""].filter(Boolean).join("・")}</div>` : ""}</div>`;
+  }).join("");
+  lastPlain = plainOut.join("\n");
+}
+
+$("out").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target, w = f.dataset.w, v = f.querySelector("input").value.trim();
+  if (!v) { delete over[w]; }
+  else if (!SoR.parseKK(v)) { f.querySelector("input").setCustomValidity("看不懂這個 KK，請檢查符號"); f.querySelector("input").reportValidity(); return; }
+  else over[w] = v;
+  try { localStorage.setItem("sor-overrides", JSON.stringify(over)); } catch (err) {}
+  render();
+});
+let GEN = [];
+function saveGen(items, src) {
+  try { parent.postMessage({ sorNote: { src, items } }, location.origin); } catch (e) { $("status").textContent = "無法儲存"; return; }
+  $("status").textContent = "已存到筆記：" + items.map(i => i.w).join(" ");
+}
+$("saveall").onclick = () => { if (GEN.length) saveGen(GEN.slice(), $("src").value.trim().slice(0, 300)); };
+$("out").addEventListener("click", e => {
+  const sv = e.target.closest("[data-sv]"); if (sv) { const it = GEN[+sv.dataset.sv]; if (it) saveGen([it], it.w); return; }
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.a) { playBook(b.dataset.a).catch(() => { try { const u = new SpeechSynthesisUtterance(b.dataset.say); u.lang = "en-US"; speechSynthesis.speak(u); } catch (err) {} }); return; }
+  if (b.dataset.say) { try { const u = new SpeechSynthesisUtterance(b.dataset.say); u.lang = "en-US"; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (err) {} }
+  if (b.dataset.edit) {
+    const card = b.closest(".w");
+    if (card.querySelector("form")) return;
+    card.insertAdjacentHTML("beforeend", `<form class="unk" data-w="${esc(b.dataset.edit)}"><input aria-label="KK 音標" value="${esc(over[b.dataset.edit] || "[" + b.dataset.kk + "]")}"><button>套用</button></form><div class="note">清空後套用＝恢復字典發音</div>`);
+    card.querySelector("input").focus();
+  }
+});
+$("go").onclick = render;
+let tm; $("src").addEventListener("input", () => { clearTimeout(tm); tm = setTimeout(render, 250); });
+for (const id of ["mono", "native", "sent", "showkk", "uwmark"]) $(id).addEventListener("change", render);
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText(lastPlain); $("status").textContent = "已複製文字版"; } catch (e) { $("status").textContent = "無法複製"; } };
+
+/* tabs */
+function tab() {
+  const t = (location.hash || "#convert").slice(1);
+  const ok = ["convert", "chart", "table", "rules"].includes(t) ? t : "convert";
+  document.querySelectorAll("nav a").forEach(a => a.classList.toggle("on", a.dataset.t === ok));
+  document.querySelectorAll("main section").forEach(s => s.classList.toggle("on", s.id === "s-" + ok));
+}
+addEventListener("hashchange", tab); tab();
+
+/* chart */
+const GROUPS = [["一 唇音", "b p m f bC pC mC fC v"], ["二 舌尖音", "d0 t0 n l0 d t dC tC nC l flap"], ["三 舌根音", "g k h gC kC"], ["四 舌面音", "j q x jh ch sh"],
+  ["五 翹舌・平舌", "zh chh shh r z0 c0 s z th dh zth cth zz"], ["六 單韻母", "a o e eh aa er ey ae aw"], ["七 複韻・聲隨韻", "ai ei au ou an en ang ng"], ["八 介音・新母音", "i u yu ih uh ow uw iy"]];
+$("chartbox").innerHTML = GROUPS.map(([name, ids]) => `<h3>${name}</h3><div class="grp">${ids.split(" ").map(id => {
+  const g = G[id]; return `<div class="cell" data-k="${id}" role="button" tabindex="0" aria-label="播放 ${esc(g.ipa)}">${glyph(id, true)}<div><span class="num">${g.n ? g.n : "—"}</span><small>${esc(g.ipa)}</small></div></div>`;
+}).join("")}</div>`).join("");
+const LEG = [["uw", "丹田音 food"], ["iy", "咧嘴音 tea"], ["aa", "喉後音 God"], ["th", "吐舌音 thanks"], ["ch", "嘬嘴音 cheese"], ["l", "黏舌音 lady"], ["flap", "彈舌音 city"], ["t", "摩擦音 tea / day"], ["nC", "鼻音 Mom / nun"], ["bC", "假子音 job"]];
+$("legend").innerHTML = LEG.map(([id, t]) => `<div>${glyph(id)}<span>${t}</span></div>`).join("");
+
+/* table */
+const T = [
+ ["Bob", "/b/", "b", "b", "bC"], ["pop", "/p/", "p", "p", "pC"], ["Mom", "/m/", "m", "m", "mC"], ["fluff", "/f/", "f", "f", "fC"], ["valve", "/v/", "v", "v", "v"],
+ ["Dad", "/d/", "d", "d", "dC"], ["test", "/t/", "t", "t", "tC"], ["nun", "/n/", "n", "n", "nC"], ["little", "/l/ /l̩/", "l / le", "l", "o"], ["city / daddy", "/t/ /d/ 彈舌", "t / dd", "flap", ""],
+ ["gag", "/g/", "g", "g", "gC"], ["cake / kick", "/k/", "c k / k ck", "k", "kC"], ["how", "/h/", "h", "h", ""], ["George", "/dʒ/", "g j / ge", "jh", "j,yu"], ["church", "/tʃ/", "ch", "ch", "q,yu"],
+ ["shellfish", "/ʃ/", "sh", "sh", "x,yu"], ["dream", "/dr/", "dr", "zh,u", ""], ["tree", "/tr/", "tr", "chh,u", ""], ["rain", "/r/", "r", "r,u", ""], ["kids", "/dz/", "ds", "", "z0"],
+ ["lots", "/ts/", "ts", "", "c0"], ["stress", "/s/", "s ss", "s", "s"], ["zoo / jazz", "/z/", "z", "z", "z"], ["thirteenth", "/θ/", "th", "th", "th"], ["this / with", "/ð/", "th", "dh", "dh"],
+ ["space / crisp", "/sp/", "sp", "s b", "s pC"], ["star / best", "/st/", "st", "s d", "s tC"], ["sky / ask", "/sk/", "sk", "s g", "s kC"], ["stress", "/str/", "str", "s zh,u", ""],
+ ["yes", "/j/", "y", "i", ""], ["wait", "/w/", "w", "u", ""], ["garage / measure", "/ʒ/", "ge / s", "zz", "zz"],
+ ["pot / dog", "/ɑ/ /ɔ/", "o", "aa", ""], ["again / bus", "/ə/ /ʌ/", "a / u", "e", ""], ["sugar, sir, first…", "/ɚ/ /ɝ/", "ar er ir or ur", "er", ""], ["bed", "/ɛ/", "e", "eh", ""],
+ ["day rain came", "/e/", "ay ai a_e", "ey", ""], ["apple", "/æ/", "a", "ae", ""], ["out how", "/aʊ/", "ou ow", "aw", ""], ["big", "/ɪ/", "i", "ih", ""], ["good", "/ʊ/", "oo", "uh", ""],
+ ["boat rose", "/o/", "oa o_e", "ow", ""], ["tree tea key", "/i/", "ee ea ey", "iy", ""], ["light bite pie", "/aɪ/", "i i_e ie", "ai", ""], ["coin boy", "/ɔɪ/", "oi oy", "o,i", ""],
+ ["move too", "/u/", "o_e oo", "u", ""], ["cube use", "/ju/", "u_e ue ew", "i,u", ""], ["king", "/ŋ/", "ng", "ng", "ng"]];
+const cellG = s => s ? `<div class="gs">${s.split(" ").map(x => glyph(x.includes(",") ? x.split(",") : x)).join("")}</div>` : "";
+$("tbl").tBodies[0].innerHTML = T.map(r => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${cellG(r[3])}</td><td>${cellG(r[4])}</td></tr>`).join("");
+
+
+/* rules */
+const RULES = [
+ ["r-on", "頭子音", "母音前面的子音。", [
+  ["白色子音（中英都有）", "b p m f n g k h 用白色 ㄅㄆㄇㄈㄋㄍㄎㄏ。", "bag pig man fun", "調音手冊"],
+  ["d、t 用藍色摩擦音", "d → ㄉᶻ、t → ㄊᶜ，和華語的 ㄉ ㄊ 不同。", "dog top", "調音手冊"],
+  ["l 黏舌、ʃ tʃ dʒ 嘬嘴", "l → 藍色 ㄌ；ʃ tʃ dʒ → 藍色 ㄒ ㄑ ㄐ。", "lady she cheese jam", "調音手冊"],
+  ["z、θ、ð、ʒ", "z → Z；θ → ㄙ⊖；ð → Z⊖（吐舌）；ʒ → 紫色 ʒ。", "zoo thank this measure", "調音手冊"],
+  ["j、w", "j → ㄧ；w → ㄨ。", "yes wait", "調音手冊"],
+  ["r 開頭的組合", "r → ㄖ/ㄨ 疊寫；tr → ㄔ/ㄨ；dr → ㄓ/ㄨ；str → ㄙ＋ㄓ/ㄨ；kr、br… → 子音＋ㄖ/ㄨ。", "rain tree dream street green", "8000 字典・8800音"],
+  ["s 後面的 p t k 不送氣", "sp → ㄙㄅ、st → ㄙㄉ、sk → ㄙㄍ；字中間的 s 留在前一個音節（sis·ter、bas·ket）。", "spoon star sky sister basket", "一聽到地・音小失大"],
+  ["kt、pt、ft 後的 t", "輕音節的 t 寫 ㄉ。", "factor chapter fifty", "一聽到地"],
+ ]],
+ ["r-co", "尾子音", "母音後面的子音。", [
+  ["假子音（//）", "b p d t g k 在字尾 → 藍色、加 //，只做嘴形不出聲。", "job cap bed cat dog book", "調音手冊・8800音"],
+  ["鼻音（~）", "m n → 藍色、加 ~。", "Mom ten", "調音手冊・8800音"],
+  ["f、v、s、z", "f → ㄈᶠ、v → 藍色 ㄈᵛ、s → ㄙ、z → Z。", "half have bus has", "8800音・超自然拼讀"],
+  ["尾音 l、ŋ", "l → ㄛ；ŋ → ㄥ。", "bell ball sing", "PA-PHONICS"],
+  ["ts、dz", "ts → ㄘ、dz → ㄗ。", "cats kids", "調音手冊"],
+  ["ʃ tʃ dʒ", "→ ㄒ/ㄩ、ㄑ/ㄩ、ㄐ/ㄩ 上下疊。", "cash church cage", "超自然拼讀"],
+ ]],
+ ["r-v", "母音", "粉紅色的是華語沒有的母音。", [
+  ["ɑ ɔ → ㄚ♡（喉後音）", "", "hot dog", "調音手冊"],
+  ["ə ʌ → ㄜ；ɚ ɝ → ㄦ", "", "bus again sir", "調音手冊"],
+  ["ɛ → ㄝ；e → ㄧᵉ；æ → ㄚᵉ", "", "bed cake cat", "PA-PHONICS"],
+  ["ɪ → ㄜ一；i → 咧嘴音", "輕讀的 ɪ、i（-lish、happy）寫 ㄧ。", "big tea happy", "PA-PHONICS"],
+  ["ʊ → ㄜˣ；u → ㄨ", "u 照書寫 ㄨ；勾「u 標丹田音」會寫 ㄨ帀。", "good food", "PA-PHONICS"],
+  ["o → ㄨᵊ；aʊ → ㄠᵉ；aɪ → ㄞ；ɔɪ → ㄛㄧ", "", "boat how bike boy", "PA-PHONICS"],
+  ["ju → ㄧ/ㄨ 疊寫", "", "cube use you", "PA-PHONICS"],
+ ]],
+ ["r-vx", "母音＋ŋ、l、r", "母音後面接 ŋ、l、r 時寫法會變。", [
+  ["母音＋ŋ", "æŋ ɛŋ → ㄧᵉㄥ；ɪŋ → ㄧㄥ；ɔŋ → ㄚ♡ㄥ；ʌŋ → ㄜㄥ。", "bank king long young", "PA-PHONICS"],
+  ["母音＋l（照書）", "ol → ㄛㄛ；ɔl 結尾 → ㄚ♡（不寫 ㄛ）；ʌl＋子音 → ㄚ♡；ʌl 結尾、ɑl → 寫 ㄛ。", "gold ball bulk dull doll", "PA-PHONICS"],
+  ["母音＋r", "ɔr → ㄛㄦ、ɑr → ㄚ♡ㄦ、ɛr → ㄝㄦ、ɪr → ㄧㄦ、ʊr → ㄨㄦ。", "door car care ear tour", "超自然拼讀"],
+  ["ɚ 後面接母音", "照字典寫 ə·r。", "general camera", "超自然拼讀"],
+ ]],
+ ["r-syl", "音節與彈舌", "", [
+  ["彈舌音", "t、d 夾在母音中間、後面是輕讀音節 → 彈舌 ㄌ。", "city water little", "調音手冊"],
+  ["書本字優先", "收錄在 PA-PHONICS 的字照書中的母音分類（bowl → ㄨᵊ、due → ㄉㄨ）。", "bowl due", "PA-PHONICS"],
+ ]],
+ ["r-nat", "道地唸法", "勾選「道地唸法」才會用，寫的是老外實際的唸法。", [
+  ["輕音節 p t k → ㄅ ㄉ ㄍ", "", "copy weaken", "一聽到地"],
+  ["tʃ → ㄐ", "", "question gesture", "一聽到地・超自然拼讀"],
+  ["n 後面的 t 彈舌", "", "twenty", "一聽到地"],
+  ["t/d＋ən → ㄋ（鼻化音）", "", "captain garden", "一聽到地"],
+  ["n 後面的 ʃ → ㄑ", "", "mention", "一聽到地"],
+  ["少唸一個音節", "", "different factory basically", "一聽到地"],
+ ], { native: true }],
+ ["r-sen", "句子連音", "勾選「句子連音」（預設開啟），整句一起看。", [
+  ["子音連到下一個字", "字尾子音遇到下一個字的母音，唸到下一個字（r、ŋ 不連）。", "Like a diamond in the sky.", "童謠開星門"],
+  ["t、d＋you → ㄑ、ㄐ", "", "what you", "童謠開星門"],
+  ["虛詞弱讀", "a、the、to、of、and、as、for、can、some… 句中弱讀成 ㄜ，語調 •。", "Come again some other day.", "童謠開星門"],
+ ], { sent: true }],
+ ["r-tone", "語調", "1 = 一聲（平）、4 = 四聲（降）、• = 輕聲。", [
+  ["單字", "單音節 → 4；多音節的主重音 → 1，若在最後一個音節 → 4；其他音節 •。", "cat apple about", "調音手冊"],
+  ["句子", "虛詞 •；實詞重音 1，重音後的 ㄦ、ㄛ、ㄧ 與開音節延續 1；句尾的字 4。", "Twinkle, twinkle, little star.", "童謠開星門"],
+ ], { sent: true, toneOnly: true }],
+];
+function exHTML(text, o) {
+  const words = text.match(/[A-Za-z']+|[.!?]/g) || [];
+  if (o.sent && /[ .]/.test(text.trim())) {
+    const items = [];
+    for (const w of words) { if (/[.!?]/.test(w)) { if (items.length) items[items.length - 1].end = true; continue; } const ph = SoR.lookup(w); if (ph) items.push({ w, ph, opt: { native: !!o.native } }); }
+    if (!items.length) return "";
+    items[items.length - 1].end = true;
+    return `<div class="sy">` + SoR.convertSentence(items).map((r, i) => `<div><span class="ew">${esc(items[i].w)}</span><div class="gs">${r.link ? '<span class="dot lk">‿</span>' : ""}${r.out.map((s, k) => `${k ? '<span class="dot">·</span>' : ""}<div class="syl"><span class="tone ${s.tone === "•" ? "l" : ""}">${s.tone}</span><div class="gs">${s.toks.map(t => glyph(t)).join("")}</div></div>`).join("")}</div></div>`).join("") + `</div>`;
+  }
+  return words.map(w => {
+    const ph = SoR.lookup(w); if (!ph) return "";
+    const key = w.toLowerCase(), bk = BOOK[key];
+    const r = SoR.convertPhones(ph, Object.assign({ native: !!o.native }, bk && bk.c ? { book: bk.c } : {}));
+    return `<div><span class="ew">${esc(w)}</span><div class="gs">${r.out.map((s, k) => `${k ? '<span class="dot">·</span>' : ""}<div class="syl">${o.toneOnly ? `<span class="tone ${s.tone === "•" ? "l" : ""}">${s.tone}</span>` : ""}<div class="gs">${s.toks.map(t => glyph(t)).join("")}</div></div>`).join("")}</div></div>`;
+  }).join("");
+}
+function renderRules() {
+  $("rjump").innerHTML = RULES.map(([id, t]) => `<a href="#rules" data-j="${id}">${t}</a>`).join("") + `<a href="#rules" data-j="r-dec">已決定</a><a href="#rules" data-j="r-open">待確認</a>`;
+  $("rbox").innerHTML = RULES.map(([id, title, sub, list, o]) => `<h3 class="rh" id="${id}">${title}${o && o.native ? '<span class="opt">勾選才用</span>' : ""}</h3>${sub ? `<p class="rsub">${sub}</p>` : ""}<div class="rules">${list.map(([h, d, ex, src]) =>
+    `<div class="rule"><h4>${esc(h)}</h4>${d ? `<p>${esc(d)}</p>` : ""}<div class="ex">${exHTML(ex, o || {})}</div><span class="src">《${esc(src).replace(/・/g, "》《")}》</span></div>`).join("")}</div>`).join("");
+}
+$("rjump").addEventListener("click", e => { const a = e.target.closest("a[data-j]"); if (!a) return; e.preventDefault(); document.getElementById(a.dataset.j).scrollIntoView({ behavior: "smooth" }); });
+/* load dictionary with progress */
+(async () => {
+  try {
+    fetch("b/x/book.json").then(r => r.json()).then(j => { BOOK = j; render(); if (ready) renderRules(); }).catch(() => {});
+    fetch("b/x/dict8.json").then(r => r.json()).then(j => { D8 = j; render(); }).catch(() => {});
+    fetch("b/x/extra.json").then(r => r.json()).then(j => { EX = j; render(); }).catch(() => {});
+    const res = await fetch("cmu.txt");
+    const total = +res.headers.get("Content-Length") || 0;
+    const rd = res.body.getReader(); const chunks = []; let got = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(value); got += value.length; $("status").textContent = `載入發音字典 ${(got / 1048576).toFixed(1)} MB${total ? " / " + (total / 1048576).toFixed(1) + " MB" : ""}`; }
+    const n = SoR.loadDict(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
+    ready = true; $("status").textContent = `字典就緒（${n.toLocaleString()} 字）`; renderRules();
+  } catch (e) { $("status").textContent = "字典載入失敗，只能用自訂 KK"; ready = true; }
+  render();
+})();
+render();
+}
+</script>
+</body>
+</html>

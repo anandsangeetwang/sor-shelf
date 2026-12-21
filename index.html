@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoR 書櫃</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#f6d46a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="把一套 SoR 臺灣雙語注音英文書做成可在電腦、平板、手機閱讀的書櫃 App 原型。像紙本一樣雙頁翻閱，也能多頁同畫面、自選頁面；可在頁面任意位置貼筆記，書頁文字經辨識後可全文搜尋；另有單字搜尋（同字義、同詞性、同母音、同子音、同韻腳等共通點，並以彩色雙語注音方塊顯示）、筆記本、練習記錄、聽音測驗與統計頁。像電子書閱讀器加上單字字典與練習本。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Lexend:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fffaf0,#1b1712);--ink:light-dark(#2a2520,#f3ece0);--mut:light-dark(#6e655a,#b7ab9a);
+--band:light-dark(#f6d46a,#3a3018);--bandink:light-dark(#3d3012,#f3e3b0);--card:light-dark(#ffffff,#26211a);--line:light-dark(#eadfca,#3d352a);
+--blue:#78aee6;--pink:#ee9a8b;--purple:#5d3f91;--bl:#9cc3ec;--pl:#f0aa9d;--acc:light-dark(#c2185b,#f48fb1);--bar:light-dark(#4a7fc0,#8bb8ea)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;overflow-x:clip;padding-bottom:76px}
+h1,h2,h3{line-height:1.15;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+header{background:var(--band);color:var(--bandink)}
+.top{display:flex;align-items:center;gap:14px;padding-block:12px;flex-wrap:wrap}
+.top b{font:700 20px "Lexend","Noto Sans TC",sans-serif;color:var(--ink)}
+.proto{font-size:13px;background:light-dark(#fff3c4,#2a2414);border-radius:999px;padding:3px 10px}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav a{padding:8px 14px;border-radius:999px;text-decoration:none;color:var(--ink);font-weight:500;min-height:44px;display:inline-flex;align-items:center;gap:6px}
+nav a.on{background:var(--ink);color:var(--bg)}
+nav svg{width:20px;height:20px;flex:none}
+@media(max-width:760px){
+  nav{position:fixed;left:0;right:0;bottom:0;margin:0;background:var(--card);border-top:1px solid var(--line);justify-content:space-around;padding:4px 2px calc(4px + env(safe-area-inset-bottom));z-index:20;flex-wrap:nowrap;gap:0}
+  nav a{flex-direction:column;gap:2px;font-size:12px;padding:4px 6px;border-radius:12px}
+}
+main section{display:none;padding:20px 0 50px}main section.on{display:block}
+button,.btn{font:inherit;font-weight:500;border:0;border-radius:10px;padding:10px 16px;min-height:44px;background:var(--ink);color:var(--bg);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button:focus-visible,a:focus-visible,input:focus,textarea:focus,select:focus{outline:3px solid var(--blue);outline-offset:2px}
+input,textarea,select{font:16px "Lexend","Noto Sans TC",sans-serif;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);min-height:44px}
+textarea{width:100%;resize:vertical;min-height:90px;font-family:"Noto Sans TC",sans-serif}
+.mut{color:var(--mut)}.sm{font-size:14px}
+h2{font-size:clamp(24px,3.4vw,34px);margin-bottom:6px}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:center;padding:18px 0 28px}
+.hero h1{font-size:clamp(32px,5vw,52px);line-height:1.05;color:var(--ink)}
+.hero p{max-width:52ch;margin:10px 0 0}
+.shelf{display:flex;gap:10px;align-items:flex-end;justify-content:center;transform:perspective(900px) rotateX(4deg)}
+.shelf img{width:clamp(60px,9vw,118px);border-radius:6px;box-shadow:0 10px 24px rgba(0,0,0,.25)}
+.shelf img:nth-child(2n){margin-bottom:14px}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.shelf img:nth-child(n+5){display:none}}
+/* library */
+.ser{margin:26px 0 8px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ser h3{font-size:21px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px}
+.bk{display:block;text-decoration:none;color:inherit;border-radius:14px;padding:8px;background:var(--card);border:1px solid var(--line)}
+.bk:hover{border-color:var(--blue)}
+.bk img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block;background:var(--line)}
+.bk b{display:block;margin-top:8px;font-size:15px;line-height:1.3}
+.tag{display:inline-block;font-size:12px;border-radius:6px;padding:1px 7px;margin-top:4px;background:var(--pink);color:#fff;font-weight:700}
+.tag.o{background:var(--line);color:var(--ink);font-weight:500}
+.prog{height:5px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}.prog i{display:block;height:100%;background:var(--bar)}
+/* reader */
+.rhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.rhead h2{font-size:clamp(22px,3vw,30px);margin:0}
+.reader{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+@media(max-width:900px){.reader{grid-template-columns:1fr}}
+.pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;border-radius:14px;background:light-dark(#efe7d6,#110e0b);padding:14px;scrollbar-width:thin}
+.pg{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.pg img{max-width:100%;max-height:min(78vh,1100px);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:zoom-in;background:#fff}
+.pg span{font-size:14px;color:var(--mut)}
+.ctl{display:flex;gap:8px;align-items:center;justify-content:center;margin:10px 0;flex-wrap:wrap}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding:4px 0}
+.thumbs button{padding:0;background:none;border:3px solid transparent;border-radius:8px;flex:none;min-height:0}
+.thumbs button.on{border-color:var(--acc)}
+.thumbs .pim{width:56px;border-radius:5px}
+.side{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px}
+.side h3{font-size:17px}
+.toc a{display:block;padding:6px 0;color:var(--ink)}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:50;display:none;overflow:auto;padding:10px}
+.zoom.on{display:block}#zbox{width:min(1250px,200%);margin:auto}#zbox .pim{display:block}
+.zoom button{position:fixed;top:12px;right:12px}
+.tools{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:4px 0 12px}
+.tools label{display:flex;gap:8px;align-items:center}
+.tools form{display:flex;gap:8px}.tools form[hidden]{display:none}
+.tools .chk input{width:20px;height:20px;min-height:0}
+#addn[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tip{margin:0 0 8px;color:var(--acc);font-weight:500}
+.stage{display:grid;gap:4px;justify-content:center;background:light-dark(#efe7d6,#110e0b);border-radius:14px;padding:14px;grid-template-columns:repeat(var(--c,1),minmax(0,var(--pw,1fr)))}
+.stage[data-mode=spread],.stage[data-mode=single]{--pw:52vh}
+.pin.L .bub{left:auto;right:18px}.stage{overflow:hidden}
+.stage[data-mode=spread]{--c:2;gap:0}.stage[data-mode=single]{--c:1}
+.stage[data-mode=grid4]{--c:4}.stage[data-mode=grid6]{--c:3}.stage[data-mode=grid9]{--c:3}
+.stage[data-mode=custom]{--c:3}.stage[data-mode=custom][data-n="1"]{--c:1}.stage[data-mode=custom][data-n="2"]{--c:2}.stage[data-mode=custom][data-n="4"]{--c:4}
+@media(max-width:760px){.stage[data-mode^=grid],.stage[data-mode=custom]{--c:2}.stage{padding:6px}}
+.pp{position:relative;align-self:start;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.pim{display:block;position:relative;overflow:hidden;width:100%;background:#fff}.pim img{display:block;width:100%;height:100%;object-fit:contain;user-select:none}.pim.bad::after{content:"這頁沒有存在裝置上，連上網路後就能看";position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:10px;font-size:13px;color:#6e655a;background:#f6f1e6}
+.pp .pim{cursor:zoom-in}
+.stage.adding .pp .pim{cursor:crosshair}
+.pp.blank{background:transparent;box-shadow:none}
+.pp.miss{aspect-ratio:2/3;display:grid;place-items:center;text-align:center;color:var(--mut);background:var(--card);font-size:14px}
+.pno{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-size:12px;background:rgba(0,0,0,.55);color:#fff;border-radius:999px;padding:1px 9px;white-space:nowrap;max-width:95%;overflow:hidden;text-overflow:ellipsis}
+.tlayer{position:absolute;inset:0;pointer-events:none}
+.alayer{position:absolute;inset:0;pointer-events:none}.aud{position:absolute;pointer-events:auto;min-height:0;padding:0;border:2px solid rgba(37,99,235,.55);background:rgba(37,99,235,.12);border-radius:50%;cursor:pointer}.aud:hover{background:rgba(37,99,235,.3)}.aud.on{background:rgba(234,88,12,.45);border-color:#ea580c}
+.tl{position:absolute;color:transparent;font-size:10px;overflow:hidden;white-space:nowrap;border-radius:3px}
+.tl.hit{background:rgba(255,213,0,.45);outline:2px solid #e6a800}
+.showtxt .tl{color:#123;background:rgba(255,255,255,.86);font-size:clamp(8px,1vw,13px);line-height:1.1}
+.pin{position:absolute;transform:translate(-50%,-50%);z-index:3}
+.dotn{width:30px;height:30px;min-height:30px;padding:0;border-radius:50% 50% 50% 4px;background:#ffd54a;color:#3d3012;font-weight:700;font-size:14px;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.bub{display:none;position:absolute;left:18px;top:18px;width:min(240px,60vw);background:#fff8d6;color:#2a2520;border-radius:10px;padding:10px 12px;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.3);white-space:pre-wrap}
+.pin.open .bub{display:block}
+.notes-hide .pin{display:none}
+.bact{display:flex;gap:6px;margin-top:8px}.bact button{min-height:34px;padding:4px 10px;font-size:13px}
+.ned{position:absolute;z-index:5;width:min(260px,70vw);background:#fff8d6;border-radius:10px;padding:10px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.ned textarea{min-height:80px;background:#fff;color:#2a2520}
+.ned .ghost{color:#2a2520;border-color:#d9c99a}
+.thumbs button{position:relative}.thumbs small{position:absolute;bottom:2px;right:4px;font-size:11px;background:rgba(0,0,0,.55);color:#fff;border-radius:4px;padding:0 4px}
+.toc{margin-top:10px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}.toc a,.tbl a{color:var(--ink)}
+.seg{display:inline-flex;background:var(--card);border:2px solid var(--line);border-radius:999px;padding:3px;margin:6px 0 10px}
+.seg button{background:transparent;color:var(--ink);border-radius:999px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sh{font-size:18px;margin:18px 0 8px}
+.hitgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.hitc{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;color:var(--ink);text-decoration:none}
+.hitc .pim{width:70px;flex:none;border-radius:4px}.snip{font-size:13px;color:var(--mut);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+a.item{color:var(--ink);text-decoration:none}
+.genn{display:flex;flex-wrap:wrap;gap:12px 20px}.genn>div{display:grid;gap:4px}.genn b{font:700 18px "Lexend",sans-serif}
+/* glyphs */
+.sy{display:flex;align-items:flex-end;flex-wrap:wrap;gap:2px}
+.syl{display:flex;flex-direction:column;align-items:center}
+.tone{font:700 12px "Lexend",sans-serif;color:var(--acc);height:16px}
+.gs{display:flex;align-items:flex-end;gap:2px}
+.dot{font-size:18px;color:var(--mut);padding:0 1px;align-self:center;margin-top:14px}
+.g{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:7px;font-size:23px;line-height:1;font-weight:500;border:2px solid var(--bl);background:#fff;color:#333;flex:none}
+.g.c-v{border-color:var(--pl)}.g.c-B{background:var(--blue);border-color:var(--blue);color:#fff}
+.g.c-P{background:var(--pink);border-color:var(--pink);color:#fff}.g.c-U{background:var(--purple);border-color:var(--purple);color:#fff}
+.g.lat>b{font-family:"Lexend",sans-serif;font-weight:700;font-size:20px}
+.g i{position:absolute;font-style:normal;font-weight:700;line-height:1}
+.g .sup{top:2px;right:3px;font-size:11px}.g .tr{top:2px;right:3px;font-size:12px;letter-spacing:-2px}.g .tl{top:2px;left:3px;font-size:12px}
+.g .hrt{top:1px;left:50%;transform:translateX(-50%);font-size:11px}.g.m-heart>b{transform:translateY(4px)}
+.g .tg{top:3px;right:3px;width:10px;height:10px;border:1.5px solid currentColor;border-radius:50%}
+.g .tg::after{content:"";position:absolute;left:1px;right:1px;top:3px;border-top:1.5px solid currentColor}
+.g.m-flap>b{font-size:15px;transform:translateY(6px) scaleX(1.25)}.g.m-sticky>b{text-decoration:underline 2px;text-underline-offset:4px}
+.g .smile{width:19px;height:9px;border:3px solid currentColor;border-top:0;border-radius:0 0 20px 20px;position:static}
+.stk{display:inline-flex;flex-direction:column;gap:2px}.stk .g{width:29px;height:26px;font-size:18px}.stk .g .smile{width:15px;height:7px}
+.mini .g{width:24px;height:24px;font-size:15px;border-radius:5px;border-width:1.5px}.mini .stk .g{width:20px;height:17px;font-size:12px}
+.mini .tone{display:none}.mini .dot{margin-top:0;font-size:14px}.mini .g i{font-size:8px}.mini .g .smile{width:11px;height:6px;border-width:2px}.mini .g.lat>b{font-size:13px}
+/* search */
+.sbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sbar input{flex:1 1 220px;font-size:20px}
+.wcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 18px}
+.wcard .w{font:700 34px "Lexend",sans-serif}
+.wcard .kk{color:var(--mut);font-family:"Lexend","Noto Sans TC",sans-serif}
+.wcard .zh{font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1}
+.chip{background:transparent;color:var(--ink);border:2px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:500;min-height:44px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip small{opacity:.75;margin-left:4px;font-weight:400}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:10px}
+.ri{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:4px;text-align:left;color:var(--ink);font-weight:400;min-height:0}
+.ri b{font:700 18px "Lexend",sans-serif}
+.ri .zh{font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.play{background:var(--acc);color:#fff;border-radius:999px;padding:8px 16px}
+/* notes, logs */
+.list{display:grid;gap:10px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:6px}
+.item .meta{font-size:13px;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.item .meta button{min-height:36px;padding:4px 10px;font-size:13px}
+.empty{padding:30px;text-align:center;color:var(--mut);background:var(--card);border-radius:14px;border:1px dashed var(--line)}
+/* quiz */
+.qbox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:720px}
+.qopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.qopts button{background:var(--bg);color:var(--ink);border:2px solid var(--line);font:700 22px "Lexend",sans-serif;min-height:64px;justify-content:center}
+.qopts button.ok{background:#2e7d32;color:#fff;border-color:#2e7d32}.qopts button.no{background:#c62828;color:#fff;border-color:#c62828}
+.qtypes{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+/* stats */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;margin:14px 0 24px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.tile b{display:block;font:700 38px "Lexend",sans-serif;line-height:1.1}
+.tile span{color:var(--mut);font-size:14px}
+.bars{display:grid;gap:6px}
+.brow{display:grid;grid-template-columns:7em minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:14px}
+.brow .tr{background:var(--line);height:16px;border-radius:4px;position:relative}
+.brow .tr i{position:absolute;left:0;top:0;bottom:0;background:var(--bar);border-radius:0 4px 4px 0}
+.cols{display:flex;align-items:flex-end;gap:4px;height:160px;border-bottom:1px solid var(--line);padding-top:10px}
+.cols div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--mut)}
+.cols i{display:block;width:100%;max-width:28px;background:var(--bar);border-radius:4px 4px 0 0;min-height:1px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.panel h3{font-size:17px;margin-bottom:10px}
+.plan{background:light-dark(#eef5fd,#17202b);border-radius:14px;padding:14px 16px;margin-top:30px;font-size:15px}
+.plan li{margin:4px 0}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+/* 帳號、離線、工具、設定、管理 */
+.gate{max-width:520px;margin:8vh auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px;display:grid;gap:12px}
+.gate h1{font:700 30px "Lexend","Noto Sans TC",sans-serif}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row input{flex:1 1 220px}
+.big{font-size:18px;min-height:52px}.err{color:#c62828;min-height:1em;margin:0}
+.acct{display:flex;gap:8px;align-items:center;font-size:13px}
+.syncb{min-height:36px;padding:4px 12px;font-size:13px;background:transparent;color:var(--bandink);border:2px solid currentColor}
+.offp{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px;display:grid;gap:10px}
+.offp[hidden]{display:none}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--bar)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin:12px 0 26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:8px;align-content:start}
+.card h3{font-size:18px}.card .row a{font-size:15px}
+.frame{width:100%;height:78vh;border:1px solid var(--line);border-radius:14px;background:#fff}
+.set h3{font-size:19px;margin:22px 0 8px}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}.tbl td,.tbl th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.tbl button{min-height:36px;padding:4px 10px;font-size:13px}
+.codebox{font:700 22px "Lexend",monospace;letter-spacing:1px;background:light-dark(#fff3c4,#2a2414);border-radius:10px;padding:10px 14px;user-select:all;word-break:break-all}
+.upd{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);border-radius:999px;padding:8px 8px 8px 18px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.upd button{background:var(--acc);color:#fff;min-height:36px;padding:4px 14px}
+.offmark{font-size:12px;border-radius:6px;padding:1px 7px;margin-left:4px;background:#2e7d32;color:#fff;font-weight:700}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+  <b>SoR 書櫃</b><span class="acct" id="acct"></span>
+  <nav id="nav"></nav>
+</div></header>
+<div id="gate"></div>
+<main class="wrap" id="app" hidden>
+<section id="v-library"></section>
+<section id="v-book"></section>
+<section id="v-search">
+  <h2>搜尋</h2>
+  <div class="seg" role="tablist"><button id="t-full" aria-pressed="true">書本內容與筆記</button><button id="t-word" aria-pressed="false">單字共通點</button></div>
+  <div id="p-full">
+    <p class="mut">可以打中文、英文、KK 音標或雙語注音（例如：目錄、rain、ren、ㄖㄨㄧㄝㄋ）。書上的英文單字會自動換算成 KK 和雙語注音一起比對。</p>
+    <form class="sbar" id="fform"><input id="fq" placeholder="例如 目錄、muffin、ㄎㄧㄝ" autocomplete="off" aria-label="搜尋書本內容與筆記"><button>搜尋</button></form>
+    <div id="fres"></div>
+  </div>
+  <div id="p-word" hidden>
+  <p class="mut">輸入英文單字，再點下面的共通點（可同時選好幾個），找出同字義、同詞性、同母音、同子音、同韻腳…的字。資料來源：雙母語字典 8000 字、PA-PHONICS、一聽道地、音小失大（共 <span id="wcount">…</span> 字）。</p>
+  <form class="sbar" id="sform"><input id="q" placeholder="例如 cake、happy、ring" autocomplete="off" aria-label="搜尋單字"><button>搜尋</button></form>
+  <div id="wres"><p class="mut">字庫載入中…</p></div>
+  </div>
+</section>
+<section id="v-gen"><h2>雙語注音產生器</h2><p class="mut">輸入英文單字或句子產生雙語注音；按「＋筆記」或「整段存到筆記」，英文、雙語注音和 KK 會存進筆記。</p><iframe id="genf" title="雙語注音產生器" src="about:blank" style="width:100%;height:max(640px,78vh);border:1px solid var(--line);border-radius:14px;background:var(--bg)"></iframe></section>
+<section id="v-notes"><h2>筆記</h2><p class="mut">書頁上貼的筆記、單字筆記，和從產生器存下來的英文＋雙語注音＋KK 都在這裡。</p>
+  <div class="sbar"><input id="nq" placeholder="搜尋筆記" aria-label="搜尋筆記"></div><div class="list" id="nlist" style="margin-top:12px"></div></section>
+<section id="v-practice"><h2>練習記錄</h2><p class="mut">閱讀、查字、聽音、測驗都會自動記下來。</p><div class="list" id="plist"></div></section>
+<section id="v-quiz"><h2>測驗</h2><p class="mut">每回 10 題，題目從有書中原音的單字裡抽。</p>
+  <div class="qtypes" id="qtypes"></div><div id="qarea"></div></section>
+<section id="v-stats"><h2>統計</h2><div id="sarea"></div></section>
+<section id="v-tools"></section>
+<section id="v-settings" class="set"></section>
+<section id="v-admin" class="set"></section>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="放大頁面"><button id="zclose">關閉</button><div id="zbox"></div></div>
+
+<script src="engine.js"></script>
+<script src="config.js"></script>
+<script src="sec.js"></script>
+<script src="app-cloud.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const G = SoR.G;
+const IC = {
+  library:'<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  search:'<circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  notes:'<path d="M5 3h10l4 4v14H5z M14 3v5h5 M8 12h8 M8 16h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  practice:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  quiz:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6V14M12 17.5v.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  gen:'<rect x="3" y="5" width="8" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="11" width="8" height="8" rx="2" fill="currentColor"/><path d="M5 18h4M15 7h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  tools:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  settings:'<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  admin:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  stats:'<path d="M3 3v18h18M7 15l4-5 3 3 5-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'};
+const TABS = [["library","書櫃"],["gen","產生器"],["search","搜尋"],["notes","筆記"],["practice","記錄"],["quiz","測驗"],["stats","統計"],["tools","工具"],["settings","設定"],["admin","管理"]];
+let IS_ADMIN = false;
+const drawNav = () => { $("nav").innerHTML = TABS.filter(([k]) => k !== "admin" || IS_ADMIN).map(([k,l]) => `<a href="#${k}" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${l}</a>`).join(""); };
+
+/* ---------- 儲存（原型：localStorage；正式版：Firebase Firestore） ---------- */
+let KEY = "sor-shelf-v2";
+let S = { notes: [], log: [], read: {}, quiz: [], gone: {} };
+const loadS = () => { S = { notes: [], log: [], read: {}, quiz: [], gone: {} }; try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {} };
+let syncT = 0;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} clearTimeout(syncT); syncT = setTimeout(doSync, 5000); };
+const delNote = id => { S.notes = S.notes.filter(n => n.id !== id); S.gone[id] = Date.now(); save(); };
+async function doSync() {
+  const st = await Sync.run(() => S, remote => { S = mergeState(S, remote || {}); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} });
+  drawAcct(st);
+}
+const now = () => Date.now();
+const dayKey = t => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
+const fmt = t => { const d = new Date(t); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; };
+function log(type, data) { S.log.push(Object.assign({ type, t: now() }, data)); if (S.log.length > 3000) S.log.splice(0, S.log.length - 3000); save(); }
+
+/* ---------- 書 ---------- */
+let BOOKS = [], W = [], WI = new Map();
+let SERIES = ["SoR 核心","SoR 字典","SoR 童謠","SoR 英文開星門"];
+const bookById = id => BOOKS.find(b => b.id === id);
+const pim = (b, p, alt = "", extra = "") => { const c = b.size || [3, 4];
+  return `<span class="pim" style="aspect-ratio:${c[0]}/${c[1]}"><img src="b/${b.id}/p/${p}.jpg" alt="${alt}" draggable="false" onerror="this.parentNode.classList.add('bad')" ${extra}></span>`; };
+const pagesOf = b => b.have || Array.from({ length: b.pages }, (_, i) => i + 1);
+async function ensureMeta(b) {
+  if (b.have && b._m) return b;
+  const m = await fetch(`b/${b.id}/meta.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  Object.assign(b, { have: m.have, labels: m.labels || {}, size: m.size, aud: m.aud || null, _m: m });
+  for (const p in (m.text || {})) TXT[b.id + "/" + p] = m.text[p];
+  return b;
+}
+let allMetas = null;
+const loadAllMetas = () => allMetas || (allMetas = Promise.all(BOOKS.map(b => ensureMeta(b).catch(() => null))));
+const nPicks = b => pagesOf(b).length;
+let TXT = {}, ZM = {};
+
+function renderLibrary() {
+  const pick = ["tune","phonics","dict8000","rhyme1","start1a","cvc8800","yitingdaodi"].map(bookById).filter(Boolean);
+  const np = BOOKS.reduce((a, b) => a + b.pages, 0);
+  $("v-library").innerHTML = `<div class="hero"><div><h1>${BOOKS.length} 本 SoR 書，一個書櫃</h1>
+    <p>翻開跟紙本一樣：封面單頁，之後左右兩頁一起看。也能一次排好幾頁、或自己指定哪幾頁放在同一個畫面。在頁面任何地方點一下就能貼筆記。</p>
+    <p class="sm mut">每本書的每一頁都收錄了（共 ${np} 頁），書上的中英文已辨識，可以到「搜尋」找。</p></div>
+    <div class="shelf">${pick.map(b => `<img src="b/${b.id}/cover.jpg" alt="${esc(b.title)} 封面">`).join("")}</div></div>` +
+  SERIES.map(s => { const L = BOOKS.filter(b => b.series === s); if (!L.length) return "";
+    return `<div class="ser"><h3>${s}</h3><span class="mut sm">${L.length} 本</span></div><div class="grid">${L.map(b => {
+      const r = (S.read[b.id] || []).filter(p => p <= b.pages).length, off = Off.list()[b.id];
+      return `<a class="bk" href="#book-${b.id}"><img loading="lazy" src="b/${b.id}/cover.jpg" alt=""><b>${esc(b.title)}</b>
+      <span class="tag o">${b.pages} 頁</span>${off ? `<span class="offmark" title="已存在裝置上的頁數">離線 ${off.pages.length} 頁</span>` : ""}
+      <div class="prog" title="已看 ${r}/${nPicks(b)} 頁"><i style="width:${Math.round(r / nPicks(b) * 100)}%"></i></div></a>`; }).join("")}</div>`; }).join("") ;
+}
+
+/* ---------- 閱讀器 ---------- */
+const packBuf = new Map();
+async function playBytes(btn, bk, e) {
+  const [k, off, len] = e, src = `b/${bk.id}/${bk.aud.files[k]}`;
+  clearTimeout(stopT); player.pause(); if (curBtn) curBtn.classList.remove("on"); curBtn = btn; btn.classList.add("on");
+  try {
+    if (!packBuf.has(src)) { packBuf.set(src, fetch(src).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })); if (packBuf.size > 6) packBuf.delete(packBuf.keys().next().value); }
+    const buf = await packBuf.get(src);
+    if (player.src.startsWith("blob:")) URL.revokeObjectURL(player.src);
+    player.src = URL.createObjectURL(new Blob([buf.slice(off, off + len)], { type: "audio/mpeg" }));
+    player.onended = () => btn.classList.remove("on");
+    await player.play();
+  } catch (er) { packBuf.delete(src); btn.classList.remove("on"); }
+}
+let cur = null, mode = "spread", custom = [], slots = [], si = 0, hl = "", addMode = false, noteVis = "pins";
+try { const pref = JSON.parse(localStorage.getItem("sor-reader") || "{}"); mode = pref.mode || mode; noteVis = pref.noteVis || noteVis; } catch (e) {}
+const savePref = () => { try { localStorage.setItem("sor-reader", JSON.stringify({ mode, noteVis })); } catch (e) {} };
+function parsePages(v, max) {
+  const out = [];
+  for (const m of v.matchAll(/(\d+)\s*(?:[-~－到至]\s*(\d+))?/g)) {
+    let a = +m[1], z = m[2] ? +m[2] : a; if (z < a) [a, z] = [z, a];
+    for (let p = a; p <= Math.min(z, a + 40, max); p++) if (p >= 1 && !out.includes(p)) out.push(p);
+  }
+  return out.slice(0, 24);
+}
+function buildSlots(b) {
+  const H = pagesOf(b);
+  if (mode === "single") return H.map(p => [p]);
+  if (mode === "custom") return [custom];
+  if (mode.startsWith("grid")) { const n = +mode.slice(4); const out = []; for (let i = 0; i < H.length; i += n) out.push(H.slice(i, i + n)); return out; }
+  const out = [[null, 1]], seen = new Set([1]);
+  for (const p of H) { if (seen.has(p)) continue; const L = p % 2 ? p - 1 : p; seen.add(L); seen.add(L + 1); out.push([L, L + 1]); }
+  return out;
+}
+const player = new Audio(); player.preload = "auto"; let stopT = 0, curBtn = null;
+function audHTML(b, p) {
+  const L = b.aud && b.aud.pos[p]; if (!L) return "";
+  return `<div class="alayer">${L.map(a => `<button class="aud" data-ab="${b.id}" data-ai="${a[4]}" style="left:${a[0]}%;top:${a[1]}%;width:${a[2]}%;height:${a[3]}%" aria-label="播放音檔"></button>`).join("")}</div>`;
+}
+function playAud(btn) {
+  const bk = bookById(btn.dataset.ab), i = +btn.dataset.ai, e = bk && bk.aud && bk.aud.idx[i]; if (!e) return;
+  if (bk.aud.mode === "bytes") { playBytes(btn, bk, e); return; }
+  const [k, st, du] = e, src = new URL(`b/${bk.id}/${bk.aud.files[k]}`, location.href).href;
+  clearTimeout(stopT); player.pause(); if (curBtn) curBtn.classList.remove("on"); curBtn = btn; btn.classList.add("on");
+  const go = () => { player.currentTime = st; player.play().then(() => { stopT = setTimeout(() => { player.pause(); btn.classList.remove("on"); }, Math.max(0, (st + du - player.currentTime) * 1000 + 120)); }).catch(() => btn.classList.remove("on")); };
+  if (!player.src.endsWith(src)) { player.src = src; player.addEventListener("loadedmetadata", go, { once: true }); player.load(); } else go();
+}
+function pageHTML(b, p) {
+  if (p == null) return `<div class="pp blank"></div>`;
+  if (!b.have.includes(p)) return `<div class="pp miss"><span>第 ${p} 頁<br>這一版還沒收錄</span></div>`;
+  const t = TXT[b.id + "/" + p];
+  const lines = t ? t.l.map((l, i) => `<span class="tl" data-li="${i}" style="left:${l[1]}%;top:${l[2]}%;width:${l[3]}%;height:${l[4]}%">${esc(l[0])}</span>`).join("") : "";
+  const notes = S.notes.filter(n => n.kind === "page" && n.book === b.id && n.page === p && n.x != null);
+  return `<div class="pp" data-p="${p}">${pim(b, p, `${esc(b.title)} 第 ${p} 頁`)}<div class="tlayer">${lines}</div>${audHTML(b, p)}
+    ${notes.map((n, k) => `<div class="pin ${n.x > 55 ? "L" : ""} ${noteVis === "open" || n.open ? "open" : ""}" data-id="${n.id}" style="left:${n.x}%;top:${n.y}%"><button class="dotn" aria-label="筆記 ${k + 1}">${k + 1}</button><div class="bub">${esc(n.text)}<div class="bact"><button data-ed="${n.id}">修改</button><button data-dl="${n.id}">刪除</button></div></div></div>`).join("")}
+    <span class="pno">${p}${b.labels[p] ? "・" + esc(b.labels[p]) : ""}</span></div>`;
+}
+function renderBook(arg) {
+  const m = arg.match(/^(.*?)(?:-(\d+))?$/); const b = bookById(m[1]); if (!b) { location.hash = "library"; return; }
+  if (!b._m) { $("v-book").innerHTML = '<p class="mut">載入中…</p>'; ensureMeta(b).then(() => { if (location.hash.slice(1) === "book-" + arg) renderBook(arg); }).catch(() => { $("v-book").innerHTML = `<div class="empty">這本書現在打不開。如果沒有網路，要先在有網路時把它存到裝置上。<br><a href="#library">← 回書櫃</a></div>`; }); return; }
+  const jump = m[2] ? +m[2] : null;
+  if (cur !== b) { cur = b; custom = []; addMode = false; }
+  const toc = b.have.filter(p => b.labels[p]);
+  $("v-book").innerHTML = `<div class="rhead"><a class="btn ghost" href="#library" style="background:transparent;color:var(--ink);border:2px solid var(--line)">← 書櫃</a>
+    <h2>${esc(b.title)}</h2><span class="mut sm">全書 ${b.pages} 頁</span></div>
+    <div class="tools">
+      <label>版面 <select id="mode">${[["single","單頁"],["spread","雙頁（像紙本）"],["grid4","一次 4 頁"],["grid6","一次 6 頁"],["grid9","一次 9 頁"],["custom","自選頁面"]].map(([k, l]) => `<option value="${k}" ${mode === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      <form id="cform" ${mode === "custom" ? "" : "hidden"}><input id="cpages" placeholder="例：3, 7-10, 61, 121（不用連續）" value="${custom.join(", ")}" aria-label="要一起顯示的頁碼"><button>顯示</button></form>
+      <button class="ghost" id="addn" aria-pressed="${addMode}">✎ 在頁面上加筆記</button>
+      <label>筆記 <select id="nvis">${[["pins","只顯示標記，點開看"],["open","全部展開"],["hide","隱藏"]].map(([k, l]) => `<option value="${k}" ${noteVis === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      <label class="chk"><input type="checkbox" id="showtxt"> 顯示辨識文字</label>
+      <button class="ghost" id="offb" aria-expanded="false">⬇ 離線</button>
+    </div>
+    <div class="offp" id="offp" hidden></div>
+    <p id="addtip" class="tip" ${addMode ? "" : "hidden"}>在頁面上想貼筆記的地方點一下。</p>
+    <div class="stage notes-${noteVis}" id="stage" tabindex="0" aria-label="書頁，左右鍵翻頁"></div>
+    <div class="ctl"><button class="ghost" id="prev">‹ 上一頁</button><span id="pno" class="mut"></span><button class="ghost" id="next">下一頁 ›</button></div>
+    <div class="thumbs" id="thumbs">${b.have.map(p => `<button data-p="${p}" aria-label="跳到第 ${p} 頁">${pim(b, p, "", 'loading="lazy"')}<small>${p}</small></button>`).join("")}</div>
+    <div class="toc"><b>重點頁：</b>${toc.map(p => `<a href="#book-${b.id}-${p}">p.${p} ${esc(b.labels[p])}</a>`).join("")}</div>`;
+  slots = buildSlots(b);
+  si = jump ? Math.max(0, slots.findIndex(s => s.includes(jump))) : Math.min(si, slots.length - 1);
+  if (cur._last !== b.id) { cur._last = b.id; if (!jump) si = 0; }
+  $("mode").onchange = e => { mode = e.target.value; savePref(); const p = slots[si]?.find(x => x != null); renderBook(b.id + (p && mode !== "custom" ? "-" + p : "")); };
+  $("cform").onsubmit = e => { e.preventDefault(); custom = parsePages($("cpages").value, b.pages); slots = buildSlots(b); si = 0; drawSlot(); };
+  $("nvis").onchange = e => { noteVis = e.target.value; savePref(); $("stage").className = "stage notes-" + noteVis; drawSlot(); };
+  $("addn").onclick = () => { addMode = !addMode; $("addn").setAttribute("aria-pressed", addMode); $("addtip").hidden = !addMode; $("stage").classList.toggle("adding", addMode); };
+  $("showtxt").onchange = e => $("stage").classList.toggle("showtxt", e.target.checked);
+  $("prev").onclick = () => { if (si > 0) { si--; drawSlot(); } };
+  $("next").onclick = () => { if (si < slots.length - 1) { si++; drawSlot(); } };
+  $("thumbs").onclick = e => { const t = e.target.closest("[data-p]"); if (!t) return; const p = +t.dataset.p; const k = slots.findIndex(s => s.includes(p)); if (k >= 0) { si = k; drawSlot(); } else if (mode === "custom") { custom.push(p); $("cpages").value = custom.join(", "); slots = buildSlots(b); drawSlot(); } };
+  $("stage").onclick = stageClick;
+  $("offb").onclick = () => { const p = $("offp"), o = p.hidden; p.hidden = !o; $("offb").setAttribute("aria-expanded", o); if (o) drawOff(b); };
+  let sx = null; $("stage").ontouchstart = e => sx = e.touches[0].clientX;
+  $("stage").ontouchend = e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 60 && !mode.startsWith("grid") && mode !== "custom") (dx < 0 ? $("next") : $("prev")).click(); };
+  drawSlot();
+}
+function drawSlot() {
+  const b = cur, s = slots[si] || [];
+  const st = $("stage");
+  st.dataset.n = s.length;
+  st.dataset.mode = mode;
+  st.innerHTML = s.length ? s.map(p => pageHTML(b, p)).join("") : '<div class="empty">在上面輸入要一起看的頁碼，或點下面的縮圖把頁面加進來。</div>';
+  const real = s.filter(p => p != null && b.have.includes(p));
+  $("pno").textContent = real.length ? `第 ${real.join("、")} 頁（${si + 1} / ${slots.length}）` : "";
+  [...$("thumbs").children].forEach(t => t.classList.toggle("on", s.includes(+t.dataset.p)));
+  { const th = $("thumbs"), o = th.querySelector(".on"); if (o) th.scrollLeft = o.offsetLeft - th.clientWidth / 2; }
+  const r = S.read[b.id] || (S.read[b.id] = []);
+  real.forEach(p => { if (!r.includes(p)) r.push(p); log("read", { book: b.id, page: p }); });
+  if (hl) markHits(hl);
+}
+function markHits(q) {
+  const qq = norm(q);
+  $("stage").querySelectorAll(".pp[data-p]").forEach(pp => {
+    const t = TXT[cur.id + "/" + pp.dataset.p]; if (!t) return;
+    t.l.forEach((l, i) => { if (lineHit(l[0], qq)) pp.querySelector(`[data-li="${i}"]`)?.classList.add("hit"); });
+  });
+}
+function stageClick(e) {
+  const ab = e.target.closest(".aud"); if (ab && !addMode) { playAud(ab); return; }
+  const pin = e.target.closest(".pin");
+  if (pin) {
+    const id = +pin.dataset.id;
+    if (e.target.dataset.dl) { delNote(id); drawSlot(); return; }
+    if (e.target.dataset.ed) { editNote(pin.closest(".pp"), S.notes.find(n => n.id === id)); return; }
+    if (e.target.closest(".dotn")) { const n = S.notes.find(n => n.id === id); n.open = !pin.classList.contains("open"); n.u = now(); pin.classList.toggle("open", n.open); save(); }
+    return;
+  }
+  if (e.target.closest(".ned")) return;
+  const pp = e.target.closest(".pp[data-p]"); if (!pp) return;
+  if (addMode) {
+    const r = pp.getBoundingClientRect();
+    editNote(pp, null, ((e.clientX - r.left) / r.width * 100).toFixed(1), ((e.clientY - r.top) / r.height * 100).toFixed(1));
+    return;
+  }
+  $("zbox").innerHTML = pp.querySelector(".pim").outerHTML; $("zoom").classList.add("on");
+}
+function editNote(pp, n, x, y) {
+  pp.querySelector(".ned")?.remove();
+  const px = n ? n.x : x, py = n ? n.y : y;
+  pp.insertAdjacentHTML("beforeend", `<form class="ned" style="left:${Math.min(px, 60)}%;top:${py}%"><textarea placeholder="寫下筆記…" aria-label="筆記內容">${n ? esc(n.text) : ""}</textarea><div class="bact"><button>存</button><button type="button" class="ghost" data-x>取消</button></div></form>`);
+  const f = pp.querySelector(".ned"); f.querySelector("textarea").focus();
+  f.querySelector("[data-x]").onclick = () => f.remove();
+  f.onsubmit = ev => { ev.preventDefault(); const v = f.querySelector("textarea").value.trim(); if (!v) { f.remove(); return; }
+    if (n) { n.text = v; n.u = now(); } else { S.notes.push({ id: now(), t: now(), kind: "page", book: cur.id, page: +pp.dataset.p, x: +px, y: +py, text: v, open: true }); log("note", { book: cur.id, page: +pp.dataset.p }); }
+    save(); drawSlot(); };
+}
+$("zclose").onclick = () => $("zoom").classList.remove("on");
+$("zoom").onclick = e => { if (e.target.id === "zoom") $("zoom").classList.remove("on"); };
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") $("zoom").classList.remove("on");
+  if (location.hash.startsWith("#book-") && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
+    if (e.key === "ArrowRight") $("next")?.click(); if (e.key === "ArrowLeft") $("prev")?.click();
+  }
+});
+
+function drawOff(b) {
+  const o = Off.list()[b.id], P = $("offp");
+  const ranges = ps => { const out = []; for (let i = 0; i < ps.length; i++) { let j = i; while (j + 1 < ps.length && ps[j + 1] === ps[j] + 1) j++; out.push(i === j ? ps[i] : ps[i] + "-" + ps[j]); i = j; } return out.join(", "); };
+  P.innerHTML = `<b>存到這台裝置（沒有網路也能看）</b>
+    <p class="sm mut" style="margin:0">${o ? `已存：第 ${ranges(o.pages)} 頁，共 ${o.pages.length} 頁${o.audio ? "，含音檔" : ""}。` : "還沒有存任何頁。"}</p>
+    <form class="row" id="offf"><input id="offr" placeholder="要存的頁數，例：1-50, 61, 120-130" aria-label="要存在裝置上的頁數">
+      ${b.aud ? `<label class="row" style="gap:6px"><input type="checkbox" id="offa" checked style="width:20px;height:20px;min-height:0"> 含音檔</label>` : ""}
+      <button>存到裝置</button><button type="button" class="ghost" id="offall">整本</button></form>
+    <div class="bar" id="offbar" hidden><i></i></div><p class="sm" id="offmsg" style="margin:0"></p>
+    ${o ? `<div class="row"><button class="ghost" id="offdel">移除這本的離線頁面</button><button class="ghost" id="offdelr">只移除上面輸入的頁數</button></div>` : ""}`;
+  const go = async pages => {
+    if (!pages.length) { $("offmsg").textContent = "請輸入頁數"; return; }
+    $("offbar").hidden = false; P.querySelectorAll("button").forEach(x => x.disabled = true);
+    try {
+      await Off.add(b._m, pages, !!($("offa") && $("offa").checked), (d, n) => { $("offbar").firstChild.style.width = (d / n * 100) + "%"; $("offmsg").textContent = `下載中 ${d}/${n}`; });
+      drawOff(b); $("offmsg").textContent = `完成，已存 ${pages.length} 頁。`;
+    } catch (er) { $("offmsg").textContent = er.message; P.querySelectorAll("button").forEach(x => x.disabled = false); }
+  };
+  $("offf").onsubmit = e => { e.preventDefault(); go(parseRange($("offr").value, b.pages)); };
+  $("offall").onclick = () => go(pagesOf(b));
+  if ($("offdel")) $("offdel").onclick = async () => { await Off.remove(b._m); drawOff(b); };
+  if ($("offdelr")) $("offdelr").onclick = async () => { const ps = parseRange($("offr").value, b.pages); if (!ps.length) { $("offmsg").textContent = "請先在上面輸入要移除的頁數"; return; } await Off.remove(b._m, ps); drawOff(b); };
+}
+
+/* ---------- 全文搜尋（書本文字＋筆記） ---------- */
+const norm = s => String(s).toLowerCase().replace(/[ˋˏˊ'ˈˌ\s·.\-\/\[\]]/g, "");
+const isZY = s => /[\u3100-\u312f]/.test(s);
+const isKK = s => /[æɑɔəʌɛɪʊŋθðʃʒɚɝ]/.test(s);
+function lineHit(text, qq) {
+  if (norm(text).includes(qq)) return true;
+  const ws = (text.match(/[A-Za-z][A-Za-z']+/g) || []).map(w => w.toLowerCase());
+  return ws.some(w => ZM[w] && (norm(ZM[w].z).includes(qq) || norm(ZM[w].kk) === qq || (qq.length > 2 && norm(ZM[w].kk).includes(qq))));
+}
+function fullSearch(q) {
+  const qq = norm(q); if (!qq) return "";
+  const hits = [];
+  for (const b of BOOKS) for (const p of pagesOf(b)) {
+    const t = TXT[b.id + "/" + p]; if (!t) continue;
+    const L = t.l.filter(l => lineHit(l[0], qq));
+    if (L.length) hits.push({ b, p, L });
+  }
+  const notes = S.notes.filter(n => norm(noteText(n)).includes(qq));
+  const how = isZY(q) ? "（雙語注音：用書上英文單字換算出來比對）" : isKK(q) ? "（KK 音標：用書上英文單字換算出來比對）" : "";
+  return `<p><b>${hits.length}</b> 頁書、<b>${notes.length}</b> 則筆記符合「${esc(q)}」${how}</p>
+    ${notes.length ? `<h3 class="sh">筆記</h3><div class="list">${notes.map(n => `<a class="item" href="${n.kind === "page" ? `#book-${esc(n.book)}-${n.page}` : n.kind === "gen" ? "#notes" : "#search"}" data-hl="${esc(q)}">${n.kind === "gen" ? genHTML(n) : `<div>${esc(n.text)}</div>`}<div class="meta">${n.kind === "page" ? esc(bookById(n.book)?.title || "") + " p." + n.page : n.kind === "gen" ? "產生器" : "單字 " + esc(n.w)}・${fmt(n.t)}</div></a>`).join("")}</div>` : ""}
+    ${hits.length ? `<h3 class="sh">書頁</h3><div class="hitgrid">${hits.slice(0, 120).map(h => `<a class="hitc" href="#book-${h.b.id}-${h.p}" data-hl="${esc(q)}">${pim(h.b, h.p, "", 'loading="lazy"')}<div><b>${esc(h.b.title)}</b> <span class="mut">p.${h.p}</span>${h.L.slice(0, 3).map(l => `<div class="snip">${esc(l[0])}</div>`).join("")}</div></a>`).join("")}</div>` : ""}`;
+}
+
+/* ---------- 注音方塊 ---------- */
+function glyph(t, inner) {
+  if (Array.isArray(t)) return `<span class="stk">${t.map(x => glyph(x, true)).join("")}</span>`;
+  const g = G[t]; if (!g) return `<span class="g">?</span>`;
+  let mk = "";
+  if (g.s) mk += `<i class="sup">${g.s}</i>`;
+  if (g.m === "fake") mk += `<i class="tr">//</i>`;
+  if (g.m === "nasal") mk += `<i class="tr">~</i>`;
+  if (g.m === "pucker") mk += `<i class="tl">*</i><i class="tr">*</i>`;
+  if (g.m === "tongue") mk += `<i class="tg"></i>`;
+  if (g.m === "heart") mk += `<i class="hrt">♡</i>`;
+  const base = g.m === "smile" ? `<i class="smile"></i>` : `<b>${g.b}</b>`;
+  return `<span class="g c-${g.c} ${g.m ? "m-" + g.m : ""} ${g.lat ? "lat" : ""}" title="${esc(g.ipa || "")}">${base}${mk}</span>`;
+}
+const sorHTML = w => `<div class="sy">${w.s.map((s, i) => `${i ? '<span class="dot">·</span>' : ""}<div class="syl"><span class="tone">${s.t}</span><div class="gs">${s.k.map(t => glyph(t)).join("")}</div></div>`).join("")}</div>`;
+
+/* ---------- 音檔 ---------- */
+const packs = {}; let curAudio;
+const getPack = k => packs[k] || (packs[k] = fetch(k).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }));
+function say(w) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(w); u.lang = "en-US"; speechSynthesis.speak(u); } catch (e) {} }
+async function playWord(w) {
+  log("listen", { w: w.w });
+  if (!w.a) return say(w.w);
+  try {
+    const [src, k, off, len] = w.a.split(",");
+    const buf = await getPack(src === "8" ? "b/x/audio8/p" + k + ".mp3" : src === "9" ? "b/x/audio9/p" + k + ".mp3" : "b/x/audio/pack" + k + ".mp3");
+    const url = URL.createObjectURL(new Blob([buf.slice(+off, +off + +len)], { type: "audio/mpeg" }));
+    if (curAudio) curAudio.pause();
+    curAudio = new Audio(url); curAudio.onended = () => URL.revokeObjectURL(url); await curAudio.play();
+  } catch (e) { say(w.w); }
+}
+
+/* ---------- 單字搜尋 ---------- */
+const KKV = {AA:"ɑ",AE:"æ",AH:"ʌ/ə",AO:"ɔ",AW:"aʊ",AY:"aɪ",EH:"ɛ",ER:"ɝ",EY:"e",IH:"ɪ",IY:"i",OW:"o",OY:"ɔɪ",UH:"ʊ",UW:"u"};
+const VG = {AA:"aa",AE:"ae",AH:"e",AO:"aa",AW:"aw",AY:"ai",EH:"eh",ER:"er",EY:"ey",IH:"ih",IY:"iy",OW:"ow",UH:"uh",UW:"uw"};
+const KKC = {B:"b",CH:"tʃ",D:"d",DH:"ð",F:"f",G:"g",HH:"h",JH:"dʒ",K:"k",L:"l",M:"m",N:"n",NG:"ŋ",P:"p",R:"r",S:"s",SH:"ʃ",T:"t",TH:"θ",V:"v",W:"w",Y:"j",Z:"z",ZH:"ʒ"};
+const SRC = { P: "PA-PHONICS", 8: "雙母語字典 8000 字", 9: "一聽道地／音小失大" };
+const zkey = w => (w.zh || "").replace(/^[a-z]+\.\s*/, "").split(/[,，；;、]/)[0].replace(/[（(].*?[)）]/g, "").trim();
+const FEATS = [
+  { k: "mean", l: "同字義", d: w => "", test: (w, x) => w.syn.includes(x.w) || x.syn.includes(w.w) || (zkey(w) && zkey(w) === zkey(x)), lab: w => zkey(w) ? `「${zkey(w)}」或同義字` : "同義字" },
+  { k: "pos", l: "同詞性", test: (w, x) => w.pos[0] && x.pos.includes(w.pos[0]), lab: w => w.pos[0] || "?" },
+  { k: "v", l: "同重音母音", test: (w, x) => x.v === w.v, lab: w => `[${KKV[w.v] || w.v}]`, g: w => VG[w.v] },
+  { k: "c1", l: "同開頭子音", test: (w, x) => x.c1 === w.c1, lab: w => w.c1 ? `[${KKC[w.c1]}]` : "母音開頭" },
+  { k: "cn", l: "同結尾子音", test: (w, x) => x.cn === w.cn, lab: w => w.cn ? `[${KKC[w.cn]}]` : "母音結尾" },
+  { k: "rh", l: "同韻腳", test: (w, x) => x.rh === w.rh && x.w !== w.w, lab: w => "-" + (w.rh.split(" ").map(p => KKV[p.replace(/\d/, "")] || KKC[p] || "").join("")) },
+  { k: "n", l: "同音節數", test: (w, x) => x.n === w.n, lab: w => w.n + " 音節" },
+  { k: "pre", l: "同字首", test: (w, x) => x.w.slice(0, 3) === w.w.slice(0, 3), lab: w => w.w.slice(0, 3) + "-" },
+];
+let sel = new Set(["v"]), curW = null;
+function showWord(word) {
+  const w = WI.get(word.toLowerCase().trim());
+  if (!w) { $("wres").innerHTML = `<div class="empty">字庫裡沒有「${esc(word)}」。可以到「產生器」輸入這個字，產生雙語注音。</div>`; return; }
+  curW = w; log("lookup", { w: w.w });
+  const books = w.src.split("").map(c => SRC[c]).filter(Boolean).join("、");
+  $("wres").innerHTML = `<div class="wcard"><div><div class="w">${esc(w.w)} <span class="kk">[${esc(w.kk)}]</span></div>
+      <div class="zh">${esc(w.zh) || '<span class="mut">（沒有中文解釋）</span>'}</div>
+      <div class="mut sm">${w.pos.length ? "詞性：" + w.pos.join("、") + "　" : ""}出處：${books}${w.syn.length ? "　同義：" + w.syn.slice(0, 6).map(esc).join(", ") : ""}</div></div>
+    <div style="display:grid;gap:8px;justify-items:end">${sorHTML(w)}<div style="display:flex;gap:8px"><button class="play" id="wplay">▶ ${w.a ? "書中原音" : "唸出來"}</button><button class="ghost" id="wnote">＋筆記</button></div></div>
+    <div class="chips" role="group" aria-label="共通點">${FEATS.map(f => `<button class="chip" data-f="${f.k}" aria-pressed="${sel.has(f.k)}">${f.l}<small>${esc(f.lab(w))}</small></button>`).join("")}</div>
+    <div id="wn" style="grid-column:1/-1"></div></div><div id="hits"></div>`;
+  $("wplay").onclick = () => playWord(w);
+  $("wnote").onclick = () => { $("wn").innerHTML = `<textarea id="wtxt" placeholder="${esc(w.w)} 的筆記（例：容易跟 … 搞混）"></textarea><button id="wsave" style="margin-top:8px">存筆記</button>`; $("wtxt").focus();
+    $("wsave").onclick = () => { const v = $("wtxt").value.trim(); if (!v) return; S.notes.push({ id: now(), t: now(), kind: "word", w: w.w, text: v }); save(); log("note", { w: w.w }); $("wn").innerHTML = '<p class="mut sm">已存到筆記</p>'; }; };
+  $("wres").querySelector(".chips").onclick = e => { const c = e.target.closest(".chip"); if (!c) return;
+    sel.has(c.dataset.f) ? sel.delete(c.dataset.f) : sel.add(c.dataset.f); c.setAttribute("aria-pressed", sel.has(c.dataset.f)); showHits(); };
+  showHits();
+}
+function showHits() {
+  const w = curW, F = FEATS.filter(f => sel.has(f.k));
+  if (!F.length) { $("hits").innerHTML = '<p class="mut">點上面的共通點來找字。</p>'; return; }
+  const L = W.filter(x => x !== w && F.every(f => f.test(w, x)));
+  $("hits").innerHTML = `<p><b>${L.length}</b> 個字同時符合：${F.map(f => f.l).join(" + ")}${L.length > 150 ? "（先列 150 個）" : ""}</p>
+    <div class="res">${L.slice(0, 150).map(x => `<button class="ri" data-w="${esc(x.w)}"><span style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(x.w)}</b><span class="mini">${sorHTML(x)}</span></span><span class="zh">${esc(x.zh)}</span></button>`).join("")}</div>`;
+  $("hits").onclick = e => { const b = e.target.closest(".ri"); if (b) { $("q").value = b.dataset.w; showWord(b.dataset.w); scrollTo({ top: 0, behavior: "smooth" }); } };
+}
+$("sform").onsubmit = e => { e.preventDefault(); if (W.length) showWord($("q").value); };
+
+/* ---------- 筆記 ---------- */
+const plainTok = t => Array.isArray(t) ? t.map(plainTok).join("") : (G[t] ? (G[t].m === "smile" ? "ㄧ" : G[t].b) + (G[t].s && /[ㄅ-ㄩ]/.test(G[t].s) ? G[t].s : "") : "");
+const noteText = n => (n.text || "") + " " + (n.w || "") + " " + (n.items || []).map(i => i.w + " " + i.kk + " " + i.s.map(x => x.k.map(plainTok).join("")).join("")).join(" ");
+const genHTML = n => `<div class="genn">${n.items.map(i => `<div><b>${esc(i.w)}</b> <span class="mut">[${esc(i.kk)}]</span>${sorHTML(i)}</div>`).join("")}</div>${n.text ? `<div>${esc(n.text)}</div>` : ""}`;
+function renderNotes() {
+  const q = $("nq").value.trim().toLowerCase();
+  const L = S.notes.filter(n => !q || norm(noteText(n) + (bookById(n.book)?.title || "")).includes(norm(q))).sort((a, b) => b.t - a.t);
+  $("nlist").innerHTML = L.length ? L.map(n => `<div class="item">${n.kind === "gen" ? genHTML(n) : `<div>${esc(n.text)}</div>`}<div class="meta">${n.kind === "gen" ? "產生器" : n.kind === "page" ? `<a href="#book-${esc(n.book)}-${n.page}">${esc(bookById(n.book)?.title || "")} p.${n.page}</a>` : `單字 <a href="#search" data-w="${esc(n.w)}">${esc(n.w)}</a>`}<span>${fmt(n.t)}</span><button class="ghost" data-del="${n.id}">刪除</button></div></div>`).join("")
+    : '<div class="empty">還沒有筆記。在書頁右邊或單字卡上按「存筆記」就會出現在這裡。</div>';
+}
+$("nq").oninput = renderNotes;
+$("nlist").onclick = e => { const d = e.target.closest("[data-del]"); if (d) { delNote(+d.dataset.del); renderNotes(); }
+  const a = e.target.closest("[data-w]"); if (a) setTimeout(() => { $("q").value = a.dataset.w; if (W.length) showWord(a.dataset.w); }, 0); };
+
+/* ---------- 練習記錄 ---------- */
+const LT = { read: "閱讀", lookup: "查字", listen: "聽音", note: "筆記", quiz: "測驗", search: "搜尋" };
+function renderPractice() {
+  const L = S.log.filter(x => x.type !== "listen").slice(-300).reverse();
+  if (!L.length) { $("plist").innerHTML = '<div class="empty">還沒有記錄。翻幾頁書、查幾個字或做一回測驗看看。</div>'; return; }
+  const days = {}; L.forEach(x => (days[dayKey(x.t)] = days[dayKey(x.t)] || []).push(x));
+  $("plist").innerHTML = Object.entries(days).map(([d, xs]) => `<div class="item"><b>${d}</b>${xs.slice(0, 40).map(x => `<div class="meta"><span>${fmt(x.t).split(" ")[1]}</span><span class="tag o">${LT[x.type]}</span><span>${
+    x.type === "read" ? esc(bookById(x.book)?.title) + " p." + x.page : x.type === "quiz" ? `${esc(x.name)}：${x.score}/${x.total}` : x.type === "search" ? "「" + esc(x.q) + "」" : x.w ? esc(x.w) : esc(bookById(x.book)?.title || "") + (x.page ? " p." + x.page : "")}</span></div>`).join("")}</div>`).join("");
+}
+
+/* ---------- 測驗 ---------- */
+const QT = [
+  { k: "listen", n: "聽音選字", q: w => `聽聽看，是哪個字？`, aud: true, dis: (w, P) => P.filter(x => x.v === w.v && x.w !== w.w) },
+  { k: "sor", n: "看注音選字", q: w => `這組雙語注音是哪個字？<div style="margin-top:12px">${sorHTML(w)}</div>`, dis: (w, P) => P.filter(x => x.n === w.n && x.w !== w.w) },
+  { k: "vowel", n: "找同母音", q: w => `哪個字跟 <b style="font-family:Lexend">${esc(w.w)}</b> 的重音母音一樣？`, same: true },
+  { k: "mean", n: "看中文選字", q: w => `「${esc(zkey(w))}」是哪個字？`, dis: (w, P) => P.filter(x => x.pos[0] === w.pos[0] && zkey(x) !== zkey(w)) },
+];
+let Q = null;
+const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function renderQuizHome() {
+  $("qtypes").innerHTML = QT.map(t => `<button data-q="${t.k}">${t.n}</button>`).join("");
+  if (!Q) $("qarea").innerHTML = '<div class="empty">選一種測驗開始。答錯的字會記到統計頁的「常錯單字」。</div>';
+}
+$("qtypes").onclick = e => { const b = e.target.closest("[data-q]"); if (b) startQuiz(b.dataset.q); };
+function makeQ(t) {
+  const P = W.filter(x => x.a && x.w.length > 2 && zkey(x) && !/人名|姓氏|地名|男子名|女子名/.test(x.zh));
+  const w = P[Math.floor(Math.random() * P.length)];
+  let opts;
+  if (t.same) { const right = shuf(P.filter(x => x.v === w.v && x.w !== w.w))[0]; const wrong = shuf(P.filter(x => x.v !== w.v && x.n === w.n)).slice(0, 3); return { w, ans: right, opts: shuf([right, ...wrong]) }; }
+  let d = shuf(t.dis(w, P)).slice(0, 3); if (d.length < 3) d = d.concat(shuf(P.filter(x => x !== w)).slice(0, 3 - d.length));
+  return { w, ans: w, opts: shuf([w, ...d]) };
+}
+function startQuiz(k) { const t = QT.find(x => x.k === k); Q = { t, i: 0, score: 0, total: 10, wrong: [] }; nextQ(); }
+function nextQ() {
+  if (Q.i >= Q.total) { const r = { t: now(), k: Q.t.k, name: Q.t.n, score: Q.score, total: Q.total, wrong: Q.wrong }; S.quiz.push(r); log("quiz", r);
+    $("qarea").innerHTML = `<div class="qbox"><h3 style="font-size:28px">${Q.score} / ${Q.total}</h3><p>${Q.score >= 8 ? "很棒！" : Q.score >= 5 ? "不錯，再練一回會更穩。" : "多聽幾次原音再試一次。"}</p>${Q.wrong.length ? `<p class="mut">答錯：${Q.wrong.map(esc).join("、")}</p>` : ""}<button id="again">再一回</button></div>`;
+    $("again").onclick = () => startQuiz(Q.t.k); Q = null; return; }
+  const c = Q.c = makeQ(Q.t);
+  $("qarea").innerHTML = `<div class="qbox"><div class="mut sm">${Q.t.n}・第 ${Q.i + 1} / ${Q.total} 題・答對 ${Q.score}</div>
+    <h3 style="font-size:22px;margin-top:8px">${Q.t.q(c.w)}</h3>${Q.t.aud ? '<button class="play" id="qplay" style="margin-top:12px">▶ 再聽一次</button>' : ""}
+    <div class="qopts">${c.opts.map((o, i) => `<button data-i="${i}">${esc(o.w)}</button>`).join("")}</div><div id="qfb" aria-live="polite" style="margin-top:12px"></div></div>`;
+  if (Q.t.aud) { $("qplay").onclick = () => playWord(c.w); playWord(c.w); }
+  $("qarea").querySelector(".qopts").onclick = e => { const b = e.target.closest("[data-i]"); if (!b || c.done) return; c.done = 1;
+    const o = c.opts[+b.dataset.i], ok = o === c.ans;
+    if (ok) Q.score++; else Q.wrong.push(c.ans.w);
+    [...b.parentNode.children].forEach((x, i) => { if (c.opts[i] === c.ans) x.classList.add("ok"); });
+    if (!ok) b.classList.add("no");
+    $("qfb").innerHTML = `<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span class="mini">${sorHTML(c.ans)}</span><span>${esc(c.ans.w)} [${esc(c.ans.kk)}] ${esc(zkey(c.ans))}</span><button id="qn">下一題</button></div>`;
+    $("qn").onclick = () => { Q.i++; nextQ(); }; $("qn").focus(); };
+}
+
+/* ---------- 統計 ---------- */
+function renderStats() {
+  const pages = Object.values(S.read).reduce((a, b) => a + b.length, 0);
+  const words = new Set(S.log.filter(x => x.type === "lookup").map(x => x.w)).size;
+  const qs = S.quiz, acc = qs.length ? Math.round(qs.reduce((a, b) => a + b.score, 0) / qs.reduce((a, b) => a + b.total, 0) * 100) : null;
+  const days = new Set(S.log.map(x => dayKey(x.t)));
+  let streak = 0; for (let d = new Date(); days.has(dayKey(d)); d.setDate(d.getDate() - 1)) streak++;
+  const last14 = [...Array(14)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); const k = dayKey(d); return { k, n: S.log.filter(x => dayKey(x.t) === k && x.type !== "listen").length }; });
+  const mx = Math.max(1, ...last14.map(x => x.n));
+  const byT = QT.map(t => { const L = qs.filter(q => q.k === t.k); const s = L.reduce((a, b) => a + b.score, 0), n = L.reduce((a, b) => a + b.total, 0); return { n: t.n, p: n ? Math.round(s / n * 100) : null, c: L.length }; });
+  const miss = {}; qs.forEach(q => q.wrong.forEach(w => miss[w] = (miss[w] || 0) + 1));
+  const topMiss = Object.entries(miss).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  const bookR = BOOKS.map(b => ({ b, r: (S.read[b.id] || []).filter(p => p <= b.pages).length })).filter(x => x.r).sort((a, b) => b.r - a.r).slice(0, 8);
+  $("sarea").innerHTML = `<div class="tiles">
+    <div class="tile"><b>${pages}</b><span>看過的頁數</span></div><div class="tile"><b>${words}</b><span>查過的單字</span></div>
+    <div class="tile"><b>${qs.length}</b><span>完成的測驗</span></div><div class="tile"><b>${acc == null ? "–" : acc + "%"}</b><span>測驗平均正確率</span></div>
+    <div class="tile"><b>${streak}</b><span>連續練習天數</span></div><div class="tile"><b>${S.notes.length}</b><span>筆記</span></div></div>
+    <div class="two"><div class="panel"><h3>最近 14 天的練習次數</h3><div class="cols">${last14.map(x => `<div title="${x.k}：${x.n} 次"><i style="height:${x.n / mx * 100}%"></i></div>`).join("")}</div>
+      <div style="display:flex;justify-content:space-between" class="mut sm"><span>${last14[0].k.slice(5)}</span><span>今天</span></div></div>
+    <div class="panel"><h3>各種測驗的正確率</h3><div class="bars">${byT.map(x => `<div class="brow" title="${x.n}：${x.c} 回"><span>${x.n}</span><span class="tr"><i style="width:${x.p || 0}%"></i></span><span>${x.p == null ? "還沒做" : x.p + "%"}</span></div>`).join("")}</div></div>
+    <div class="panel"><h3>常錯單字</h3>${topMiss.length ? `<div class="bars">${topMiss.map(([w, n]) => `<div class="brow"><span><a href="#search" data-w="${esc(w)}">${esc(w)}</a></span><span class="tr"><i style="width:${n / topMiss[0][1] * 100}%"></i></span><span>${n} 次</span></div>`).join("")}</div>` : '<p class="mut">做完測驗後，答錯的字會列在這裡。</p>'}</div>
+    <div class="panel"><h3>讀最多的書</h3>${bookR.length ? `<div class="bars">${bookR.map(x => `<div class="brow"><span>${esc(x.b.title)}</span><span class="tr"><i style="width:${x.r / x.b.pages * 100}%"></i></span><span>${x.r}/${x.b.pages}</span></div>`).join("")}</div>` : '<p class="mut">翻過的書會列在這裡。</p>'}</div></div>`;
+  $("sarea").onclick = e => { const a = e.target.closest("[data-w]"); if (a) setTimeout(() => { $("q").value = a.dataset.w; showWord(a.dataset.w); }, 0); };
+}
+
+/* ---------- 路由 ---------- */
+function route() {
+  const h = location.hash.slice(1) || "library";
+  const v = h.startsWith("book-") ? "book" : TABS.some(t => t[0] === h) ? h : "library";
+  document.querySelectorAll("main section").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
+  document.querySelectorAll("nav a").forEach(a => a.classList.toggle("on", a.dataset.v === v || (v === "book" && a.dataset.v === "library")));
+  if (v === "library") renderLibrary();
+  if (v === "book") { const keep = hl; renderBook(h.slice(5)); hl = keep; }
+  if (v === "notes") renderNotes();
+  if (v === "gen" && $("genf").getAttribute("src") === "about:blank") $("genf").src = "gen.html";
+  if (v === "practice") renderPractice();
+  if (v === "quiz") renderQuizHome();
+  if (v === "stats") renderStats();
+  if (v === "tools") renderTools();
+  if (v === "settings") renderSettings();
+  if (v === "admin") { if (IS_ADMIN) loadAdmin().then(() => Admin.render($("v-admin"))); else location.hash = "library"; }
+  if (v === "search" && W.length && !curW) { $("q").value = "cake"; showWord("cake"); }
+  if (v !== "book") { hl = ""; }
+  if (v !== "book") scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+addEventListener("message", e => {
+  if (e.origin !== location.origin || !e.data || !e.data.sorNote) return;
+  const { src, items } = e.data.sorNote, t = now();
+  S.notes.push({ id: t, t, kind: "gen", src: String(src || ""), items, text: "" }); log("note", { w: items.map(i => i.w).join(" ") }); save();
+});
+/* 啟動移到下面 boot() */
+const tab = w => { $("t-full").setAttribute("aria-pressed", !w); $("t-word").setAttribute("aria-pressed", w); $("p-full").hidden = w; $("p-word").hidden = !w; };
+$("t-full").onclick = () => tab(false); $("t-word").onclick = () => tab(true);
+$("fform").onsubmit = async e => { e.preventDefault(); const q = $("fq").value.trim(); $("fres").innerHTML = '<p class="mut">搜尋中…（第一次要載入全部書的文字）</p>'; await loadAllMetas(); $("fres").innerHTML = fullSearch(q); log("search", { q }); };
+document.addEventListener("click", e => { const a = e.target.closest("[data-hl]"); if (a) { hl = a.dataset.hl; } }, true);
+
+/* ---------- 工具與連結 ---------- */
+function renderTools() {
+  const card = (t, inApp) => `<div class="card"><h3>${esc(t.name)}</h3><p class="mut sm" style="margin:0">${esc(t.desc)}</p><div class="row"><a class="btn" href="${esc(t.url)}" target="_blank" rel="noopener">開新視窗 ↗</a>${inApp ? `<button class="ghost" data-open="${esc(t.url)}">在書櫃裡開</button>` : ""}</div></div>`;
+  $("v-tools").innerHTML = `<h2>練習工具</h2><p class="mut">蕭博士 SoR 練習工具（需要網路）。</p><div class="cards">${(CFG.TOOLS || []).map(t => card(t, true)).join("")}</div>
+    <h2>SoR 頻道與官網</h2><div class="cards">${(CFG.LINKS || []).map(t => card(t, false)).join("")}</div><div id="tframe"></div>`;
+  $("v-tools").onclick = e => { const b = e.target.closest("[data-open]"); if (!b) return;
+    $("tframe").innerHTML = `<div class="row" style="justify-content:space-between"><b>${esc(b.closest(".card").querySelector("h3").textContent)}</b><button class="ghost" id="tclose">關閉</button></div><iframe class="frame" src="${esc(b.dataset.open)}" allow="autoplay; microphone" title="練習工具"></iframe>`;
+    $("tclose").onclick = () => $("tframe").innerHTML = ""; $("tframe").scrollIntoView({ behavior: "smooth" }); };
+}
+
+/* ---------- 設定：帳號、同步、離線空間、個人資料匯出匯入、版本 ---------- */
+const APP_VER = "1.0.0";
+const SYNC_TXT = { ok: "已同步", perm: "需要登入 Google 才能同步", offline: "離線中，連上網路後會同步", error: "同步失敗，稍後會再試", off: "同步已關閉", "": "" };
+function drawAcct(st) {
+  const s = st ?? Sync.state;
+  $("acct").innerHTML = Acc.email ? `<span>${esc(Acc.email)}</span>${hasGCID() ? `<button class="syncb" id="syncb" title="${esc(SYNC_TXT[s] || "")}">${s === "ok" ? "✓ 已同步" : s === "perm" ? "↻ 登入同步" : s === "offline" ? "離線" : "↻ 同步"}</button>` : ""}` : "";
+  const b = $("syncb"); if (b) b.onclick = () => { if (!Sync.tok()) Sync.connect().then(doSync).catch(er => alert(er.message)); else doSync(); };
+}
+async function renderSettings() {
+  const L = Off.list(), est = await Off.usage(), at = +localStorage.getItem("sor-sync-at:" + Acc.email) || 0;
+  const offRows = Object.entries(L).map(([id, o]) => { const b = bookById(id); return b ? `<tr><td>${esc(b.title)}</td><td>${o.pages.length} 頁${o.audio ? "＋音檔" : ""}</td><td><a href="#book-${id}">管理</a></td></tr>` : ""; }).join("");
+  const xOn = !!localStorage.getItem("sor-off-x");
+  $("v-settings").innerHTML = `<h2>設定</h2>
+    <h3>帳號</h3><p>登入中：<b>${esc(Acc.email)}</b>　<button class="ghost" id="logout">登出這台裝置</button></p>
+    <p class="sm mut">每個帳號的筆記、練習記錄、測驗成績分開存，別人看不到。登出後，下次要重新登入並輸入開通碼。</p>
+    <h3>同步（電腦、平板、手機）</h3>
+    ${hasGCID() ? `<p>筆記和記錄會存到你自己 Google 雲端硬碟裡這個 App 專用的隱藏資料夾。狀態：<b>${esc(SYNC_TXT[Sync.state] || "尚未同步")}</b>${at ? `（上次 ${fmt(at)}）` : ""}</p>
+      <p class="row"><button id="syncnow">現在同步</button><button class="ghost" id="synctog">${Sync.enabled() ? "關閉同步" : "開啟同步"}</button></p>` : `<p class="mut">還沒設定 Google 用戶端 ID，資料只存在這台裝置。</p>`}
+    <h3>離線</h3>
+    <p class="sm mut">在每本書的「⬇ 離線」指定要存的頁數。App 本身在第一次開啟後就能離線使用。</p>
+    ${offRows ? `<table class="tbl"><tr><th>書</th><th>已存</th><th></th></tr>${offRows}</table>` : '<p class="mut">還沒有存任何書頁。</p>'}
+    <p class="row" style="margin-top:10px"><button class="ghost" id="offx">${xOn ? "✓ 字典與產生器音檔已存（按一下移除）" : "⬇ 存字典與產生器音檔（約 72 MB）"}</button></p>
+    <p class="sm mut">${est ? `這個 App 在裝置上用了 ${fmtMB(est.usage || 0)}（可用約 ${fmtMB(est.quota || 0)}）。` : ""}</p>
+    <div class="bar" id="xbar" hidden><i></i></div>
+    <h3>我的資料備份</h3>
+    <p class="row"><button class="ghost" id="exme">匯出我的筆記與記錄</button><label class="btn ghost" style="background:transparent;color:var(--ink);border:2px solid var(--line)">匯入…<input type="file" id="imme" accept=".json,application/json" hidden></label></p>
+    <h3>版本</h3><p>SoR 書櫃 v${APP_VER}　<button class="ghost" id="chkupd">檢查更新</button></p>`;
+  $("logout").onclick = async () => { if (!confirm("確定要登出這台裝置？存在裝置上的離線頁面也會一起清掉。")) return; await Acc.lock(true); location.reload(); };
+  if ($("syncnow")) $("syncnow").onclick = () => { if (!Sync.tok()) Sync.connect().then(doSync).then(renderSettings).catch(er => alert(er.message)); else doSync().then(renderSettings); };
+  if ($("synctog")) $("synctog").onclick = () => { localStorage.setItem("sor-sync-on:" + Acc.email, Sync.enabled() ? "0" : "1"); renderSettings(); };
+  $("offx").onclick = async () => {
+    const files = new Set((CAT.x || []).filter(f => /\.mp3$/.test(f)));
+    if (xOn) { const c = await caches.open("sor-off"); for (const f of files) await c.delete(new Request("d/" + f + ".enc")); localStorage.removeItem("sor-off-x"); renderSettings(); return; }
+    $("xbar").hidden = false; $("offx").disabled = true;
+    try { await Off.fetchAll(files, (d, n) => { $("xbar").firstChild.style.width = (d / n * 100) + "%"; }); localStorage.setItem("sor-off-x", "1"); } catch (er) { alert(er.message); }
+    renderSettings();
+  };
+  $("exme").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: "application/json" })); a.download = `SoR書櫃_我的資料_${dayKey(now())}.json`; a.click(); };
+  $("imme").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const j = JSON.parse(await f.text()); S = mergeState(S, j); save(); alert("已匯入並合併"); renderSettings(); } catch (er) { alert("這個檔案不是書櫃的備份"); } };
+  $("chkupd").onclick = () => navigator.serviceWorker?.getRegistration().then(r => r ? r.update().then(() => { if (!r.waiting && !r.installing) alert("已經是最新版"); }) : alert("請從網址開啟才能檢查更新"));
+}
+
+/* ---------- 管理（只有管理員看得到） ---------- */
+let adminLoad = null;
+const loadAdmin = () => adminLoad || (adminLoad = new Promise((res, rej) => { const s = document.createElement("script"); s.src = "admin.js"; s.onload = res; s.onerror = rej; document.head.append(s); }));
+
+/* ---------- 啟動 ---------- */
+let CAT = { books: [] };
+async function loadCatalog() {
+  CAT = await fetch("b/catalog.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  if (CAT.series) SERIES = CAT.series;
+  const old = new Map(BOOKS.map(b => [b.id, b]));
+  BOOKS = CAT.books.filter(b => !b.hidden).map(b => { const o = old.get(b.id); return o && o.v === b.v ? o : Object.assign({ labels: {} }, b); });
+}
+window.SOR_APP = { get CAT() { return CAT; }, reloadCatalog: async () => { allMetas = null; await loadCatalog(); route(); }, bookById };
+function swUpdates(reg) {
+  const show = w => { if (document.querySelector(".upd")) return; const d = document.createElement("div"); d.className = "upd"; d.innerHTML = '有新版本<button>更新</button>'; d.querySelector("button").onclick = () => { w.postMessage("skipWaiting"); }; document.body.append(d); };
+  if (reg.waiting && navigator.serviceWorker.controller) show(reg.waiting);
+  reg.addEventListener("updatefound", () => { const w = reg.installing; w && w.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) show(w); }); });
+  let reloading = false; navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloading) { reloading = true; location.reload(); } });
+}
+async function boot() {
+  if (!("serviceWorker" in navigator)) { $("gate").innerHTML = '<div class="gate"><h1>SoR 書櫃</h1><p>這個瀏覽器不支援。請用 Safari（iPhone、iPad）或 Chrome、Edge 開啟。</p></div>'; return; }
+  const reg = await navigator.serviceWorker.register("sw.js");
+  if (!navigator.serviceWorker.controller) await new Promise(r => { navigator.serviceWorker.addEventListener("controllerchange", r, { once: true }); setTimeout(r, 4000); });
+  if (!navigator.serviceWorker.controller) { location.reload(); return; }
+  swUpdates(reg);
+  let k = await Acc.current();
+  if (!k) { await gate($("gate")); k = await Acc.current(); }
+  Acc.email = k.email;
+  if (!(await Acc.recheck())) { location.reload(); return; }
+  IS_ADMIN = !!(await SEC.get("admin"));
+  $("gate").innerHTML = ""; $("app").hidden = false;
+  KEY = "sor-shelf-v2:" + Acc.email; loadS(); drawNav(); drawAcct("");
+  try { await loadCatalog(); } catch (er) { $("v-library").innerHTML = '<div class="empty">打不開書櫃。第一次使用需要網路；之後存過的書頁可以離線看。</div>'; }
+  route();
+  fetch("b/x/zmap.json").then(r => r.json()).then(z => { ZM = z; }).catch(() => {});
+  fetch("b/x/words.json").then(r => r.json()).then(j => { W = j; j.forEach(w => WI.set(w.w, w)); $("wcount").textContent = j.length.toLocaleString(); if (location.hash === "#search") route(); }).catch(() => {});
+  if (Sync.enabled()) doSync();
+  addEventListener("online", () => { Acc.recheck().then(ok => ok ? doSync() : location.reload()); });
+}
+boot();
+}
+</script>
+</body>
+</html>
