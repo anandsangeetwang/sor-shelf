@@ -30,9 +30,13 @@ async function gh(path, opt = {}) {
   return r;
 }
 async function ghRaw(path) {
-  const r = await gh("/contents/" + path + "?ref=" + branch(), { headers: { Accept: "application/vnd.github.raw" } });
+  // 用 git blob（base64）拿原始位元組：contents API 會把小的二進位檔當成文字轉碼，解密就會失敗
+  const dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "", name = path.slice(path.lastIndexOf("/") + 1);
+  const r = await gh("/contents/" + dir + "?ref=" + branch());
   if (r.status === 404) return null;
-  return new Uint8Array(await r.arrayBuffer());
+  const e = (await r.json()).find(x => x.name === name); if (!e) return null;
+  const j = await (await gh("/git/blobs/" + e.sha)).json();
+  return SEC.unb64(j.content.replace(/\s/g, ""));
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 /* 一次提交很多檔案：files = [{path, data: Uint8Array}|{path, del: true}]
