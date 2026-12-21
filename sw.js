@@ -3,12 +3,12 @@
    - b/<路徑>：到 d/<路徑>.enc 拿加密檔，用這台裝置的鑰匙解密後回應（支援音檔的 Range）
    - 離線下載的加密檔放在 sor-off；書目與書本資料（json、封面）放在 sor-meta，先上網拿新的，失敗才用快取 */
 importScripts("sec.js");
-const VER = "1.0.2";
+const VER = "1.0.3";
 const SHELL_C = "sor-shell-" + VER, OFF_C = "sor-off", META_C = "sor-meta";
 const SHELL = ["./", "index.html", "sec.js", "app-cloud.js", "admin.js", "engine.js", "gen.html", "cmu.txt", "config.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "zip.min.js"];
 const BASE = new URL("./", self.location).pathname;
 
-self.addEventListener("install", e => { e.waitUntil(caches.open(SHELL_C).then(c => c.addAll(SHELL))); });
+self.addEventListener("install", e => { e.waitUntil(caches.open(SHELL_C).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("sor-shell-") && x !== SHELL_C).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener("message", e => { if (e.data === "skipWaiting") self.skipWaiting(); if (e.data === "dropKey") { KEY = null; plainCache.clear(); } });
 
@@ -77,6 +77,12 @@ self.addEventListener("fetch", e => {
   const p = decodeURIComponent(u.pathname.slice(BASE.length));
   if (p.startsWith("b/")) { e.respondWith(serveEnc(e, p.slice(2))); return; }
   if (p.startsWith("d/")) return; // 加密檔直接走網路
-  // App 本體：先用快取，背景更新
-  e.respondWith(caches.match(e.request, { ignoreSearch: true, cacheName: SHELL_C }).then(r => r || fetch(e.request).catch(() => caches.match("index.html", { cacheName: SHELL_C }))));
+  // App 本體：有網路就拿最新的（3 秒內），沒網路才用快取
+  e.respondWith((async () => {
+    const c = await caches.open(SHELL_C);
+    const net = fetch(e.request, { cache: "no-cache" }).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; });
+    const t = new Promise(res => setTimeout(res, 3000));
+    try { const r = await Promise.race([net, t]); if (r) return r; } catch (er) {}
+    return (await c.match(e.request, { ignoreSearch: true })) || (e.request.mode === "navigate" ? await c.match("index.html") : null) || net;
+  })());
 });

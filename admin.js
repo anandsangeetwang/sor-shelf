@@ -5,6 +5,7 @@ const $ = id => document.getElementById(id);
 const esc = escH;
 const CH = 8, PAGE_W = 800, JPG_Q = 0.72, PACK_MAX = 8 * 1048576;
 const te = new TextEncoder(), td = new TextDecoder();
+const APP_VER_ADMIN = "1.0.3";
 const fmt = t => { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
 
 /* ---------- 管理員資料（只存在這台裝置） ---------- */
@@ -73,7 +74,7 @@ async function listTree(prefix) {
 /* ---------- 書目、名單 ---------- */
 async function getCatalog() { const b = await ghRaw("d/catalog.json.enc"); if (!b) throw new Error("repo 裡找不到書目（d/catalog.json.enc），請確認 repo 名稱"); try { return JSON.parse(td.decode(await dec(b))); } catch (e) { throw new Error("書目解不開：管理員金鑰和這個 repo 的書對不上"); } }
 async function catFile(cat) { return { path: "d/catalog.json.enc", data: await enc(te.encode(JSON.stringify(cat))) }; }
-async function getRoster() { const b = await ghRaw("d/roster.json.enc"); return b ? JSON.parse(td.decode(await dec(b))) : { users: [] }; }
+async function getRoster() { const b = await ghRaw("d/roster.json.enc"); if (!b) return { users: [] }; try { return JSON.parse(td.decode(await dec(b))); } catch (e) { throw new Error(`學生名單（d/roster.json.enc，${b.length} bytes）解不開：${e.name}`); } }
 async function getAccess() { const b = await ghRaw("d/access.json"); return b ? JSON.parse(td.decode(b)) : { v: 1, users: {} }; }
 
 /* ---------- 書本打包：.flbx（FlipBuilder）或 .sorbook（書櫃匯出檔） ---------- */
@@ -193,7 +194,7 @@ const SITE = () => location.origin + location.pathname.replace(/index\.html$/, "
 function logger(el, bar) { return (t, f) => { el.textContent = t; if (bar && f != null) { bar.hidden = false; bar.firstChild.style.width = Math.min(100, f * 100) + "%"; } }; }
 async function render(root) {
   await adm();
-  root.innerHTML = `<h2>管理</h2><p class="mut">只有這台裝置（有管理員金鑰）看得到。這裡的變更會推到 GitHub（${esc(repo())}），大約 1 分鐘後所有人生效。</p>
+  root.innerHTML = `<h2>管理 <span class="mut sm">v${typeof APP_VER_ADMIN !== "undefined" ? APP_VER_ADMIN : ""}</span></h2><p class="mut">只有這台裝置（有管理員金鑰）看得到。這裡的變更會推到 GitHub（${esc(repo())}），大約 1 分鐘後所有人生效。</p>
     <h3>GitHub 權杖</h3>
     <form class="row" id="ghf"><input id="ghtok" type="password" placeholder="${AD.gh ? "已設定（要換才重新貼上）" : "貼上 GitHub 權杖（github_pat_…）"}" autocomplete="off"><input id="ghrepo" value="${esc(repo())}" aria-label="repo" style="flex:0 1 220px"><button>儲存</button></form>
     <details class="sm"><summary>怎麼拿到權杖</summary><ol>
