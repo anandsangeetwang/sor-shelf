@@ -5,6 +5,7 @@ const $ = id => document.getElementById(id);
 const esc = escH;
 const CH = 8, PAGE_W = 800, JPG_Q = 0.72, PACK_MAX = 8 * 1048576;
 const te = new TextEncoder(), td = new TextDecoder();
+const fmt = t => { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
 
 /* ---------- 管理員資料（只存在這台裝置） ---------- */
 let AD = null, KEYC = null;
@@ -66,7 +67,7 @@ async function listTree(prefix) {
 }
 
 /* ---------- 書目、名單 ---------- */
-async function getCatalog() { const b = await ghRaw("d/catalog.json.enc"); return JSON.parse(td.decode(await dec(b))); }
+async function getCatalog() { const b = await ghRaw("d/catalog.json.enc"); if (!b) throw new Error("repo 裡找不到書目（d/catalog.json.enc），請確認 repo 名稱"); try { return JSON.parse(td.decode(await dec(b))); } catch (e) { throw new Error("書目解不開：管理員金鑰和這個 repo 的書對不上"); } }
 async function catFile(cat) { return { path: "d/catalog.json.enc", data: await enc(te.encode(JSON.stringify(cat))) }; }
 async function getRoster() { const b = await ghRaw("d/roster.json.enc"); return b ? JSON.parse(td.decode(await dec(b))) : { users: [] }; }
 async function getAccess() { const b = await ghRaw("d/access.json"); return b ? JSON.parse(td.decode(b)) : { v: 1, users: {} }; }
@@ -200,9 +201,15 @@ async function render(root) {
     <div id="adm-body"></div>`;
   $("ghf").onsubmit = async e => { e.preventDefault(); const t = $("ghtok").value.trim(); if (t) AD.gh = t; AD.repo = $("ghrepo").value.trim() || CFG.REPO; await saveAdm(); render(root); };
   if (!AD.gh) { $("adm-body").innerHTML = '<p class="mut">先設定 GitHub 權杖，才能管理學生和書。</p>'; return; }
-  $("adm-body").innerHTML = '<p class="mut">讀取中…</p>';
+  $("adm-body").innerHTML = '<p class="mut" id="admload">從 GitHub 讀取名單和書目…</p>';
+  const slow = setTimeout(() => { const e = $("admload"); if (e) e.innerHTML = 'GitHub 還沒回應。請確認網路，或 <button class="ghost" id="admre">重新讀取</button>'; const b = $("admre"); if (b) b.onclick = () => render(root); }, 15000);
   let cat, roster;
-  try { [cat, roster] = await Promise.all([getCatalog(), getRoster()]); } catch (er) { $("adm-body").innerHTML = `<p class="err">${esc(er.message)}</p>`; return; }
+  try { [cat, roster] = await Promise.all([getCatalog(), getRoster()]); }
+  catch (er) { clearTimeout(slow); $("adm-body").innerHTML = `<p class="err">讀取失敗：${esc(er.message || er)}</p><p class="row"><button class="ghost" id="admre">重新讀取</button><button class="ghost" id="admtok">重新貼 GitHub 權杖</button></p>`; $("admre").onclick = () => render(root); $("admtok").onclick = () => $("ghtok").focus(); return; }
+  clearTimeout(slow);
+  try { drawBody(root, cat, roster); } catch (er) { $("adm-body").innerHTML = `<p class="err">管理頁顯示錯誤：${esc(er.message || er)}</p>`; }
+}
+function drawBody(root, cat, roster) {
   const series = cat.series || [];
   $("adm-body").innerHTML = `
     <h3>學生名單（${roster.users.length} 人）</h3>
