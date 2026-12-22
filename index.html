@@ -78,9 +78,15 @@ h2{font-size:clamp(24px,3.4vw,34px);margin-bottom:6px}
 .side{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px}
 .side h3{font-size:17px}
 .toc a{display:block;padding:6px 0;color:var(--ink)}
-.zoom{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:50;display:none;overflow:auto;padding:10px}
-.zoom.on{display:block}#zbox{width:min(1250px,200%);margin:auto}#zbox .pim{display:block}
-.zoom button{position:fixed;top:12px;right:12px}
+.zoom{position:fixed;inset:0;background:rgba(12,10,8,.97);z-index:200;display:none;overflow:auto;padding:10px}
+.zoom.on{display:block}body.zooming{overflow:hidden}
+.ztool{position:sticky;top:0;z-index:6;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:rgba(20,16,12,.92);margin:-10px -10px 10px}
+.ztool button{min-height:44px;padding:8px 14px;background:#fff;color:#2a2520}
+@media(max-width:560px){.ztool{gap:6px;padding-inline:6px}.ztool button{padding:6px 10px;font-size:15px}.ztool #zclose{min-width:0}.ztool .lg{display:none}}.ztool .sp{flex:1}.ztool span{color:#fff;font-size:14px}
+.ztool #zclose{background:var(--acc);color:#fff;font-weight:700;min-width:88px}
+.ztool #zadd[aria-pressed=true]{background:#ffd54a}
+#zbox{width:min(1250px,100%);margin:auto}#zbox.big{width:min(2400px,200%)}#zbox .pp{cursor:default}#zbox .pim{display:block;cursor:default}
+#zbox.adding .pim{cursor:crosshair}
 .tools{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:4px 0 12px}
 .tools label{display:flex;gap:8px;align-items:center}
 .tools form{display:flex;gap:8px}.tools form[hidden]{display:none}
@@ -248,7 +254,7 @@ a.item{color:var(--ink);text-decoration:none}
 <section id="v-settings" class="set"></section>
 <section id="v-admin" class="set"></section>
 </main>
-<div class="zoom" id="zoom" role="dialog" aria-label="放大頁面"><button id="zclose">關閉</button><div id="zbox"></div></div>
+<div class="zoom" id="zoom" role="dialog" aria-label="放大頁面"><div class="ztool"><button id="zprev" aria-label="上一頁">‹</button><span id="zno"></span><button id="znext" aria-label="下一頁">›</button><button id="zadd" aria-pressed="false">✎ <span class="lg">加</span>筆記</button><button id="zbig" aria-label="再放大">⤢<span class="lg"> 再放大</span></button><span class="sp"></span><button id="zclose">✕ 關閉</button></div><div id="zbox"></div></div>
 
 <script src="engine.js"></script>
 <script src="config.js"></script>
@@ -466,24 +472,46 @@ function markHits(q) {
     t.l.forEach((l, i) => { if (lineHit(l[0], qq)) pp.querySelector(`[data-li="${i}"]`)?.classList.add("hit"); });
   });
 }
-function stageClick(e) {
-  const ab = e.target.closest(".aud"); if (ab && !addMode) { playAud(ab); return; }
+let zp = null, zAdd = false;
+const redraw = () => { drawSlot(); if (zp != null) drawZoom(); };
+function drawZoom() {
+  $("zbox").innerHTML = pageHTML(cur, zp); $("zbox").classList.toggle("adding", zAdd);
+  $("zbox").className = ($("zbox").classList.contains("big") ? "big " : "") + (zAdd ? "adding " : "") + "notes-" + noteVis;
+  $("zno").textContent = "第 " + zp + " 頁"; prefetchAud(cur, [zp]);
+}
+function openZoom(p) {
+  zp = p; zAdd = false; $("zadd").setAttribute("aria-pressed", "false"); drawZoom();
+  $("zoom").classList.add("on"); document.body.classList.add("zooming"); $("zoom").scrollTop = 0;
+  history.pushState({ zoom: 1 }, "");
+}
+function closeZoom(fromPop) {
+  if (zp == null) return; zp = null; $("zoom").classList.remove("on"); document.body.classList.remove("zooming");
+  if (!fromPop && history.state && history.state.zoom) history.back();
+}
+addEventListener("popstate", () => closeZoom(true));
+function zoomStep(d) { const H = pagesOf(cur), i = H.indexOf(zp) + d; if (i >= 0 && i < H.length) { zp = H[i]; drawZoom(); $("zoom").scrollTop = 0; } }
+function pageClick(e, adding) {
+  const ab = e.target.closest(".aud"); if (ab && !adding) { playAud(ab); return true; }
   const pin = e.target.closest(".pin");
   if (pin) {
     const id = +pin.dataset.id;
-    if (e.target.dataset.dl) { delNote(id); drawSlot(); return; }
-    if (e.target.dataset.ed) { editNote(pin.closest(".pp"), S.notes.find(n => n.id === id)); return; }
+    if (e.target.dataset.dl) { delNote(id); redraw(); return true; }
+    if (e.target.dataset.ed) { editNote(pin.closest(".pp"), S.notes.find(n => n.id === id)); return true; }
     if (e.target.closest(".dotn")) { const n = S.notes.find(n => n.id === id); n.open = !pin.classList.contains("open"); n.u = now(); pin.classList.toggle("open", n.open); save(); }
-    return;
+    return true;
   }
-  if (e.target.closest(".ned")) return;
-  const pp = e.target.closest(".pp[data-p]"); if (!pp) return;
-  if (addMode) {
+  if (e.target.closest(".ned")) return true;
+  const pp = e.target.closest(".pp[data-p]"); if (!pp) return true;
+  if (adding) {
     const r = pp.getBoundingClientRect();
     editNote(pp, null, ((e.clientX - r.left) / r.width * 100).toFixed(1), ((e.clientY - r.top) / r.height * 100).toFixed(1));
-    return;
+    return true;
   }
-  $("zbox").innerHTML = pp.querySelector(".pim").outerHTML; $("zoom").classList.add("on");
+  return false;
+}
+function stageClick(e) {
+  if (pageClick(e, addMode)) return;
+  const pp = e.target.closest(".pp[data-p]"); if (pp) openZoom(+pp.dataset.p);
 }
 function editNote(pp, n, x, y) {
   pp.querySelector(".ned")?.remove();
@@ -493,12 +521,19 @@ function editNote(pp, n, x, y) {
   f.querySelector("[data-x]").onclick = () => f.remove();
   f.onsubmit = ev => { ev.preventDefault(); const v = f.querySelector("textarea").value.trim(); if (!v) { f.remove(); return; }
     if (n) { n.text = v; n.u = now(); } else { S.notes.push({ id: now(), t: now(), kind: "page", book: cur.id, page: +pp.dataset.p, x: +px, y: +py, text: v, open: true }); log("note", { book: cur.id, page: +pp.dataset.p }); }
-    save(); drawSlot(); };
+    save(); redraw(); };
 }
-$("zclose").onclick = () => $("zoom").classList.remove("on");
-$("zoom").onclick = e => { if (e.target.id === "zoom") $("zoom").classList.remove("on"); };
+$("zclose").onclick = () => closeZoom();
+$("zprev").onclick = () => zoomStep(-1); $("znext").onclick = () => zoomStep(1);
+$("zadd").onclick = () => { zAdd = !zAdd; $("zadd").setAttribute("aria-pressed", zAdd); $("zbox").classList.toggle("adding", zAdd); };
+$("zbig").onclick = () => { const b = $("zbox").classList.toggle("big"); $("zbig").innerHTML = b ? '⤡<span class="lg"> 符合寬度</span>' : '⤢<span class="lg"> 再放大</span>'; };
+$("zbox").onclick = e => { if (zp != null && cur) pageClick(e, zAdd); };
+$("zoom").onclick = e => { if (e.target.id === "zoom") closeZoom(); };
+{ let zx = null, zy = 0; $("zbox").addEventListener("touchstart", e => { if (e.touches.length === 1) { zx = e.touches[0].clientX; zy = e.touches[0].clientY; } else zx = null; }, { passive: true });
+  $("zbox").addEventListener("touchend", e => { if (zx == null || zAdd || $("zbox").classList.contains("big")) return; const t = e.changedTouches[0], dx = t.clientX - zx, dy = t.clientY - zy; zx = null; if (Math.abs(dx) > 80 && Math.abs(dy) < 60) zoomStep(dx < 0 ? 1 : -1); }); }
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") $("zoom").classList.remove("on");
+  if (e.key === "Escape" && zp != null) { closeZoom(); return; }
+  if (zp != null && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { if (e.key === "ArrowRight") zoomStep(1); if (e.key === "ArrowLeft") zoomStep(-1); return; }
   if (location.hash.startsWith("#book-") && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
     if (e.key === "ArrowRight") $("next")?.click(); if (e.key === "ArrowLeft") $("prev")?.click();
   }
@@ -721,6 +756,7 @@ function renderStats() {
 
 /* ---------- 路由 ---------- */
 function route() {
+  if (zp != null) { zp = null; $("zoom").classList.remove("on"); document.body.classList.remove("zooming"); }
   const h = location.hash.slice(1) || "library";
   const v = h.startsWith("book-") ? "book" : TABS.some(t => t[0] === h) ? h : "library";
   document.querySelectorAll("main section").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
@@ -762,7 +798,7 @@ function renderTools() {
 }
 
 /* ---------- 設定：帳號、同步、離線空間、個人資料匯出匯入、版本 ---------- */
-const APP_VER = "1.0.5";
+const APP_VER = "1.0.6";
 const SYNC_TXT = { ok: "已同步", perm: "需要登入 Google 才能同步", offline: "離線中，連上網路後會同步", error: "同步失敗，稍後會再試", off: "同步已關閉", "": "" };
 function drawAcct(st) {
   const s = st ?? Sync.state;

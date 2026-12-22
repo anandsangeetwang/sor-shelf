@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 const esc = escH;
 const CH = 8, PAGE_W = 800, JPG_Q = 0.72;
 const te = new TextEncoder(), td = new TextDecoder();
-const APP_VER_ADMIN = "1.0.5";
+const APP_VER_ADMIN = "1.0.6";
 const fmt = t => { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
 
 /* ---------- 管理員資料（只存在這台裝置） ---------- */
