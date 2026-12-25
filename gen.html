@@ -153,7 +153,7 @@ cube king bank ball gold bulk</textarea>
 
 <section id="s-chart">
 <h2>臺灣雙語注音符號表（66 + ʒ）</h2>
-<p class="prose">點任何一個符號就會播放它的發音（取自《雙母語字典 PA-PHONICS》的原始錄音；只有華語才用的符號用華語語音）。依《調音手冊》第五課符號表重建。白色＝美語、華語都有（37 個）；藍、紅底＝美語有、華語沒有（29 個）。編號與書中相同。</p>
+<p class="prose">點任何一個符號就會播放它的發音（取自單音錄音；少數還沒有單音錄音的，取自《雙母語字典 PA-PHONICS》的單字；只有華語才用的符號用華語語音）。依《調音手冊》第五課符號表重建。白色＝美語、華語都有（37 個）；藍、紅底＝美語有、華語沒有（29 個）。編號與書中相同。</p>
 <div class="lg" id="legend"></div>
 <div id="chartbox"></div>
 </section>
@@ -178,7 +178,7 @@ cube king bank ball gold bulk</textarea>
 <ul class="dec">
 <li><b>照書上的寫法</b>：ɪŋ 寫 ㄧㄥ（king、sing）；尾音 l 照書（all、ball、bulk 不寫 ㄛ；doll、dull、bell 寫 ㄛ）。</li>
 <li><b>u 寫 ㄨ</b>：照 PA-PHONICS；《童謠開星門》把 two、shoe 寫成 ㄧ/ㄨ 疊字，不跟。</li>
-<li><b>每個符號點了會唸</b>：書中沒有單獨符號的錄音，所以從書中單字原音切出來（例如 ㄝ 取自 egg）。</li>
+<li><b>每個符號點了會唸</b>：用單音錄音。ㄅ″、嘬嘴 ㄐ、ㄐ/ㄩ、ʊ、ʒ、ㄥ 還沒有單音錄音，先從書中單字原音切出來。</li>
 </ul>
 <h3 class="rh" id="r-open">尚待確認</h3>
 <ul class="dec open">
@@ -226,14 +226,14 @@ function plain(t) {
 }
 
 let BOOK = {};
-/* 符號發音：從《雙母語字典 PA-PHONICS》原音切出；華語共用符號沒有英語錄音時用華語語音唸 */
-const SYM = new Set("aa ae ai aw b bC c0 ch chh_u d dC dh e eh er ey f fC g gC h i i_u ih iy j_yu jh k kC l m mC n nC ng o o_i ow p pC q_yu r_u s sh t tC th u uh v x_yu z z0 zh_u zz".split(" "));
-const SYM_ALIAS = { uw: "u" };
+/* 符號發音：用單音錄音（SOR音檔）；bC jh j_yu uh zz ng 沒有單音錄音，沿用從 PA-PHONICS 單字切出的音；華語共用符號沒有英語錄音時用華語語音唸 */
+const SYM = new Set("aa ae ai aw b bC c0 ch chh_u d dC dh e eh en er ey f fC g gC h i i_u ih iy j_yu jh k kC l m mC n nC ng o o_i ow p pC q_yu r_u s sC sh t tC th u uh uw v x_yu z z0 zh_u zz".split(" "));
 function playSym(k) {
-  k = SYM_ALIAS[k] || k;
   if (SYM.has(k)) {
     if (curAudio) curAudio.pause();
-    curAudio = new Audio("b/x/sym/" + k + ".mp3"); curAudio.play().catch(() => {});
+    const a = curAudio = new Audio("b/x/sym2/" + k + ".mp3");
+    a.onerror = () => { if (curAudio === a) { curAudio = new Audio("b/x/sym/" + k + ".mp3"); curAudio.play().catch(() => {}); } };   // 離線裝置還沒重新下載時，用舊的音
+    a.play().catch(() => {});
     return;
   }
   const g = G[k.split("_")[0]];
@@ -304,7 +304,7 @@ function render() {
     const r = pre[wi] || SoR.convertPhones(hit.ph, opt);
     GEN.push({ w, kk: r.kk, s: r.out.map(x => ({ t: x.tone, k: x.toks })) });
     plainOut.push(w + " " + r.out.map(s => s.toks.map(plain).join("")).join("·") + " [" + r.out.map(s => s.tone).join("") + "]");
-    const syl = (r.link ? '<span class="dot lk" title="連音：前一個字的尾子音唸到這裡">‿</span>' : "") + r.out.map((s, i) => `${i ? '<span class="dot">·</span>' : ""}<div class="syl"><span class="tone ${s.tone === "•" ? "l" : ""}">${s.tone}</span><div class="gs">${s.toks.map(glyph).join("")}</div></div>`).join("");
+    const syl = (r.link ? '<span class="dot lk" title="連音：前一個字的尾子音唸到這裡">‿</span>' : "") + r.out.map((s, i) => `${i ? '<span class="dot">·</span>' : ""}<div class="syl"><span class="tone ${s.tone === "•" ? "l" : ""}">${s.tone}</span><div class="gs">${s.toks.map(x => glyph(x)).join("")}</div></div>`).join("");
     return `<div class="w"><div class="wh"><b>${esc(w)}</b><span class="kk">${$("showkk").checked ? "[" + esc(r.kk) + "]" : ""}</span>
       <span>${aud ? `<button class="orig" data-a="${aud}" data-say="${esc(w)}" title="書中原始音檔" aria-label="播放 ${esc(w)} 書中原音">▶ 原音</button>` : `<button data-say="${esc(w)}" title="瀏覽器語音" aria-label="唸出 ${esc(w)}">▶</button>`} <button data-edit="${esc(w.toLowerCase())}" data-kk="${esc(r.kk)}" aria-label="修改 ${esc(w)} 的 KK">✎</button> <button data-sv="${GEN.length - 1}" title="存到筆記" aria-label="把 ${esc(w)} 存到筆記">＋筆記</button></span></div>
       <div class="sy">${syl}</div>${r.weak && sentOn ? '<div class="note">虛詞・句中弱讀</div>' : ""}${hit.src === "自訂" ? '<div class="note">自訂 KK</div>' : (bk || d8 || ex) ? `<div class="note">${[bk ? `《PA-PHONICS》p.${bk.p}` : "", d8 ? `《雙母語字典 8000 字》` : "", ex ? `《${ex[3]}》p.${ex[4]}` : ""].filter(Boolean).join("・")}</div>` : ""}</div>`;
@@ -368,8 +368,8 @@ const T = [
  ["Dad", "/d/", "d", "d", "dC"], ["test", "/t/", "t", "t", "tC"], ["nun", "/n/", "n", "n", "nC"], ["little", "/l/ /l̩/", "l / le", "l", "o"], ["city / daddy", "/t/ /d/ 彈舌", "t / dd", "flap", ""],
  ["gag", "/g/", "g", "g", "gC"], ["cake / kick", "/k/", "c k / k ck", "k", "kC"], ["how", "/h/", "h", "h", ""], ["George", "/dʒ/", "g j / ge", "jh", "j,yu"], ["church", "/tʃ/", "ch", "ch", "q,yu"],
  ["shellfish", "/ʃ/", "sh", "sh", "x,yu"], ["dream", "/dr/", "dr", "zh,u", ""], ["tree", "/tr/", "tr", "chh,u", ""], ["rain", "/r/", "r", "r,u", ""], ["kids", "/dz/", "ds", "", "z0"],
- ["lots", "/ts/", "ts", "", "c0"], ["stress", "/s/", "s ss", "s", "s"], ["zoo / jazz", "/z/", "z", "z", "z"], ["thirteenth", "/θ/", "th", "th", "th"], ["this / with", "/ð/", "th", "dh", "dh"],
- ["space / crisp", "/sp/", "sp", "s b", "s pC"], ["star / best", "/st/", "st", "s d", "s tC"], ["sky / ask", "/sk/", "sk", "s g", "s kC"], ["stress", "/str/", "str", "s zh,u", ""],
+ ["lots", "/ts/", "ts", "", "c0"], ["stress", "/s/", "s ss", "s", "sC"], ["zoo / jazz", "/z/", "z", "z", "z"], ["thirteenth", "/θ/", "th", "th", "th"], ["this / with", "/ð/", "th", "dh", "dh"],
+ ["space / crisp", "/sp/", "sp", "s b", "sC pC"], ["star / best", "/st/", "st", "s d", "sC tC"], ["sky / ask", "/sk/", "sk", "s g", "sC kC"], ["stress", "/str/", "str", "s zh,u", ""],
  ["yes", "/j/", "y", "i", ""], ["wait", "/w/", "w", "u", ""], ["garage / measure", "/ʒ/", "ge / s", "zz", "zz"],
  ["pot / dog", "/ɑ/ /ɔ/", "o", "aa", ""], ["again / bus", "/ə/ /ʌ/", "a / u", "e", ""], ["sugar, sir, first…", "/ɚ/ /ɝ/", "ar er ir or ur", "er", ""], ["bed", "/ɛ/", "e", "eh", ""],
  ["day rain came", "/e/", "ay ai a_e", "ey", ""], ["apple", "/æ/", "a", "ae", ""], ["out how", "/aʊ/", "ou ow", "aw", ""], ["big", "/ɪ/", "i", "ih", ""], ["good", "/ʊ/", "oo", "uh", ""],

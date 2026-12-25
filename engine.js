@@ -26,7 +26,7 @@
     j:{n:26,b:"ㄐ",c:"w",ipa:"(華語ㄐ)"}, q:{n:27,b:"ㄑ",c:"w",ipa:"(華語ㄑ)"}, x:{n:28,b:"ㄒ",c:"w",ipa:"(華語ㄒ)"},
     jh:{n:29,b:"ㄐ",c:"B",m:"pucker",ipa:"dʒ (頭)"}, ch:{n:30,b:"ㄑ",c:"B",m:"pucker",ipa:"tʃ (頭)"}, sh:{n:31,b:"ㄒ",c:"B",m:"pucker",ipa:"ʃ (頭)"},
     zh:{n:32,b:"ㄓ",c:"w",ipa:"(dr 的 ㄓ)"}, chh:{n:33,b:"ㄔ",c:"w",ipa:"(tr 的 ㄔ)"}, shh:{n:34,b:"ㄕ",c:"w",ipa:"(華語ㄕ)"}, r:{n:35,b:"ㄖ",c:"w",m:"rbox",ipa:"(r 的 ㄖ)"},
-    z0:{n:36,b:"ㄗ",c:"w",ipa:"dz (尾)"}, c0:{n:37,b:"ㄘ",c:"w",ipa:"ts (尾)"}, s:{n:38,b:"ㄙ",c:"w",ipa:"s"}, z:{n:39,b:"Z",c:"B",lat:1,ipa:"z"},
+    z0:{n:36,b:"ㄗ",c:"w",ipa:"dz (尾)"}, c0:{n:37,b:"ㄘ",c:"w",ipa:"ts (尾)"}, s:{n:38,b:"ㄙ",c:"w",ipa:"s"}, sC:{b:"ㄙ",c:"w",ipa:"s (尾)"}, z:{n:39,b:"Z",c:"B",lat:1,ipa:"z"},
     th:{n:40,b:"ㄙ",c:"B",m:"tongue",ipa:"θ"}, dh:{n:41,b:"Z",c:"B",lat:1,m:"tongue",ipa:"ð"},
     zth:{b:"ㄗ",c:"B",m:"tongue",ipa:"(表中未編號)"}, cth:{b:"ㄘ",c:"B",m:"tongue",ipa:"(表中未編號)"},
     a:{n:42,b:"ㄚ",c:"v",ipa:"(華語ㄚ)"}, o:{n:43,b:"ㄛ",c:"v",ipa:"ɔ (r 前)、l̩"}, e:{n:44,b:"ㄜ",c:"v",ipa:"ə ʌ"}, eh:{n:45,b:"ㄝ",c:"v",ipa:"ɛ"},
@@ -94,7 +94,7 @@
 
   /* ---------- mapping ---------- */
   const ON1 = { B:"b",P:"p",M:"m",F:"f",V:"v",D:"d",T:"t",N:"n",L:"l",G:"g",K:"k",HH:"h",JH:"jh",CH:"ch",SH:"sh",ZH:"zz",TH:"th",DH:"dh",S:"s",Z:"z",Y:"i",W:"u",NG:"ng" };
-  const CO1 = { B:"bC",P:"pC",M:"mC",F:"fC",V:"v",D:"dC",T:"tC",N:"nC",L:"o",G:"gC",K:"kC",NG:"ng",TH:"th",DH:"dh",S:"s",Z:"z",ZH:"zz",
+  const CO1 = { B:"bC",P:"pC",M:"mC",F:"fC",V:"v",D:"dC",T:"tC",N:"nC",L:"o",G:"gC",K:"kC",NG:"ng",TH:"th",DH:"dh",S:"sC",Z:"z",ZH:"zz",
                 JH:["j","yu"],CH:["q","yu"],SH:["x","yu"],HH:null,Y:"i",W:"u",R:"er" };
   const NUC = { AA:"aa",AO:"aa",AE:"ae",EH:"eh",EY:"ey",AW:"aw",AY:"ai",OW:"ow",UH:"uh",UW:"uw",ER:"er",OY:["o","i"] };
 
