@@ -153,7 +153,7 @@ cube king bank ball gold bulk</textarea>
 
 <section id="s-chart">
 <h2>臺灣雙語注音符號表（66 + ʒ）</h2>
-<p class="prose">點任何一個符號就會播放它的發音（取自單音錄音；少數還沒有單音錄音的，取自《雙母語字典 PA-PHONICS》的單字；只有華語才用的符號用華語語音）。依《調音手冊》第五課符號表重建。白色＝美語、華語都有（37 個）；藍、紅底＝美語有、華語沒有（29 個）。編號與書中相同。</p>
+<p class="prose">點任何一個符號就會播放它的發音（1–66 號都是單音錄音；ʒ 還沒有單音錄音，取自《雙母語字典 PA-PHONICS》的單字）。依《調音手冊》第五課符號表重建。白色＝美語、華語都有（37 個）；藍、紅底＝美語有、華語沒有（29 個）。編號與書中相同。</p>
 <div class="lg" id="legend"></div>
 <div id="chartbox"></div>
 </section>
@@ -178,7 +178,7 @@ cube king bank ball gold bulk</textarea>
 <ul class="dec">
 <li><b>照書上的寫法</b>：ɪŋ 寫 ㄧㄥ（king、sing）；尾音 l 照書（all、ball、bulk 不寫 ㄛ；doll、dull、bell 寫 ㄛ）。</li>
 <li><b>u 寫 ㄨ</b>：照 PA-PHONICS；《童謠開星門》把 two、shoe 寫成 ㄧ/ㄨ 疊字，不跟。</li>
-<li><b>每個符號點了會唸</b>：用單音錄音。ㄅ″、嘬嘴 ㄐ、ㄐ/ㄩ、ʊ、ʒ、ㄥ 還沒有單音錄音，先從書中單字原音切出來。</li>
+<li><b>每個符號點了會唸</b>：符號表 1–66 號都用單音錄音。只有 ʒ 和疊寫的 ㄐ/ㄩ 還沒有單音錄音，先從書中單字原音切出來。</li>
 </ul>
 <h3 class="rh" id="r-open">尚待確認</h3>
 <ul class="dec open">
@@ -226,8 +226,8 @@ function plain(t) {
 }
 
 let BOOK = {};
-/* 符號發音：用單音錄音（SOR音檔）；bC jh j_yu uh zz ng 沒有單音錄音，沿用從 PA-PHONICS 單字切出的音；華語共用符號沒有英語錄音時用華語語音唸 */
-const SYM = new Set("aa ae ai aw b bC c0 ch chh_u d dC dh e eh en er ey f fC g gC h i i_u ih iy j_yu jh k kC l m mC n nC ng o o_i ow p pC q_yu r_u s sC sh t tC th u uh uw v x_yu z z0 zh_u zz".split(" "));
+/* 符號發音：1–66 號用單音錄音（SOR注音音檔，第 n 個檔 = 符號表第 n 號）；疊寫與字尾 ㄙ（sC）用前一批錄音（SOR音檔）；j_yu、zz 從 PA-PHONICS 單字切出 */
+const SYM = new Set("a aa ae ai an ang au aw b bC c0 ch chh chh_u d d0 dC dh e eh ei en er ey f fC flap g gC h i i_u ih iy j j_yu jh k kC l l0 m mC n nC ng o o_i ou ow p pC q q_yu r r_u s sC sh shh t t0 tC th u uh uw v x x_yu yu z z0 zh zh_u zz".split(" "));
 function playSym(k) {
   if (SYM.has(k)) {
     if (curAudio) curAudio.pause();
