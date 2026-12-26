@@ -22,6 +22,7 @@ header h1{font-size:clamp(28px,4.4vw,46px);font-weight:700;letter-spacing:.02em}
 header p{margin:6px 0 0;color:light-dark(#4a3d1c,#d9c99a);max-width:60ch}
 nav{display:flex;gap:6px;margin-top:18px;flex-wrap:wrap}
 nav a{padding:9px 16px;border-radius:999px;text-decoration:none;color:inherit;font-weight:500;background:light-dark(#fff6d6,#2a2414);min-height:44px;display:inline-flex;align-items:center}
+nav .dl{border-radius:999px;background:#c2185b;color:#fff}nav .dl[disabled]{opacity:.6}#dlmsg{align-self:center;font-size:14px}
 nav a.on{background:var(--ink);color:var(--bg)}
 section{display:none;padding:22px 0 60px}section.on{display:block}
 textarea{width:100%;font:18px/1.5 "Lexend","Noto Sans TC",sans-serif;padding:14px 16px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);resize:vertical;min-height:96px}
@@ -127,7 +128,7 @@ header.emb{padding:8px 0 10px}header.emb h1,header.emb>div>p{display:none}
 <header id="hd"><div class="wrap">
 <h1>SoR 臺灣雙語注音產生器</h1>
 <p>輸入任何英文單字或句子，依書中的「KK ↔ 自然發音 ↔ 臺灣雙語注音」規則自動產生注音方塊與語調。</p>
-<nav><a href="#convert" data-t="convert" class="on">轉換</a><a href="#chart" data-t="chart">66 符號表</a><a href="#table" data-t="table">對照表</a><a href="#rules" data-t="rules">規則與待確認</a></nav>
+<nav><a href="#convert" data-t="convert" class="on">轉換</a><a href="#chart" data-t="chart">66 符號表</a><a href="#table" data-t="table">對照表</a><a href="#rules" data-t="rules">規則與待確認</a><button type="button" class="dl" id="dl66">⬇ 下載 66 音音檔與圖</button><span id="dlmsg" role="status"></span></nav>
 </div></header>
 
 <main class="wrap">
@@ -224,6 +225,20 @@ function plain(t) {
   if (g.m === "flap") s = "ㄌ(彈)";
   return s;
 }
+
+/* 整包下載：1–66 號音檔＋符號圖＋對照表 */
+$("dl66").onclick = async () => {
+  const b = $("dl66"), m = $("dlmsg"), name = "SoR注音_1-66_音檔與圖.zip";
+  b.disabled = true; m.textContent = "準備中…";
+  try {
+    const r = await fetch("b/x/sor-66.zip"); if (!r.ok) throw new Error("網路或檔案讀取失敗");
+    const blob = await r.blob();
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    m.textContent = "已下載";
+  } catch (e) { m.textContent = e && e.code === "declined" ? "已取消" : "下載沒有成功，請再試一次"; }
+  finally { b.disabled = false; }
+};
 
 let BOOK = {};
 /* 符號發音：1–66 號用單音錄音（SOR注音音檔，第 n 個檔 = 符號表第 n 號）；疊寫與字尾 ㄙ（sC）用前一批錄音（SOR音檔）；j_yu、zz 從 PA-PHONICS 單字切出 */
